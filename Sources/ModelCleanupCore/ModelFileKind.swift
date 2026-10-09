@@ -1,0 +1,28 @@
+import Foundation
+
+/// Recognises model weight files and infers a model's format from its files.
+enum ModelFileKind {
+    static let extensions: Set<String> = [
+        "gguf", "safetensors", "bin", "pt", "pth", "ckpt", "npz",
+        "mlmodel", "mlmodelc", "mlpackage", "onnx",
+    ]
+    /// Bundle-like directories that count as a single model file.
+    static let packageExtensions: Set<String> = ["mlmodelc", "mlpackage"]
+
+    static func isModelFile(_ url: URL) -> Bool {
+        extensions.contains(url.pathExtension.lowercased())
+    }
+
+    /// `fileNames` are the names of files inside the model; `modelName` is its folder/file name.
+    static func format(fileNames: [String], modelName: String) -> ModelFormat {
+        let exts = Set(fileNames.map { ($0 as NSString).pathExtension.lowercased() })
+        let lowerName = modelName.lowercased()
+        if exts.contains("gguf") { return .gguf }
+        if exts.contains("npz") || (exts.contains("safetensors") && lowerName.contains("mlx")) { return .mlx }
+        if exts.contains("safetensors") { return .safetensors }
+        if !exts.isDisjoint(with: ["mlmodel", "mlmodelc", "mlpackage"]) { return .coreml }
+        if exts.contains("onnx") { return .onnx }
+        if !exts.isDisjoint(with: ["bin", "pt", "pth", "ckpt"]) { return .pytorch }
+        return .other
+    }
+}
