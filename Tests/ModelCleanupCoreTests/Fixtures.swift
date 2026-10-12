@@ -14,3 +14,20 @@ func writeFile(_ url: URL, bytes: Int) throws {
 }
 
 let MB = 1_000_000
+
+/// Writes an Ollama-style manifest and its blobs under `root` (= ".../models").
+/// `layers` maps digest hex → blob size; blobs already present are left alone.
+@discardableResult
+func writeOllamaModel(_ root: URL, namespace: String = "library", model: String, tag: String,
+                      layers: [String: Int]) throws -> URL {
+    for (hex, size) in layers {
+        let blob = root.appendingPathComponent("blobs/sha256-\(hex)")
+        if !FileManager.default.fileExists(atPath: blob.path) { try writeFile(blob, bytes: size) }
+    }
+    let manifest = root.appendingPathComponent("manifests/registry.ollama.ai/\(namespace)/\(model)/\(tag)")
+    let layerJSON = layers.keys.sorted().map { #"{"digest":"sha256:\#($0)","size":1}"# }.joined(separator: ",")
+    try FileManager.default.createDirectory(at: manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(#"{"schemaVersion":2,"config":{"digest":"sha256:cfg\#(model)\#(tag)"},"layers":[\#(layerJSON)]}"#.utf8)
+        .write(to: manifest)
+    return manifest
+}
