@@ -29,7 +29,7 @@ import Testing
         let a = try writeOllamaModel(root, model: "a", tag: "1", layers: ["shared": MB, "ua": MB])
         try writeOllamaModel(root, model: "b", tag: "1", layers: ["shared": MB, "ub": MB])
         let blobs = OllamaSource(root: root).blobsToRemove(deleting: [a.canonical])
-        #expect(blobs.map(\.lastPathComponent) == ["sha256-ua"])
+        #expect(blobs == [ollamaBlob(root, "ua").canonical])
     }
 
     @Test func malformedManifestSkipped() throws {
@@ -39,5 +39,22 @@ import Testing
         try FileManager.default.createDirectory(at: bad.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("not json".utf8).write(to: bad)
         #expect(OllamaSource(root: root).scan(minSize: Int64(MB)).map(\.name) == ["good:1"])
+    }
+}
+
+@Suite struct OllamaSafetyTests {
+    @Test func traversalDigestNeverDeletesOutsideBlobs() throws {
+        let root = try makeTempDir()
+        let victim = root.deletingLastPathComponent().appendingPathComponent("victim-\(UUID().uuidString).txt")
+        try writeFile(victim, bytes: 10)
+        defer { try? FileManager.default.removeItem(at: victim) }
+        let manifest = root.appendingPathComponent("manifests/registry.ollama.ai/library/evil/1")
+        try FileManager.default.createDirectory(at: manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(#"{"layers":[{"digest":"../../\#(victim.lastPathComponent)"}]}"#.utf8).write(to: manifest)
+        let source = OllamaSource(root: root)
+        #expect(source.blobsToRemove(deleting: [manifest.canonical]).isEmpty)
+        let items = source.scan(minSize: 0)
+        _ = Deleter.delete(items, mode: .permanent, trash: try fakeTrash())
+        #expect(FileManager.default.fileExists(atPath: victim.path))
     }
 }

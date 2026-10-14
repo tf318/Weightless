@@ -1,7 +1,11 @@
 import Foundation
 
-/// Finds model files under folders and groups them into models by their containing folder.
+/// Finds model files under folders and groups them into models.
 /// Covers most tools that store plain weight files (LM Studio, llama.cpp, Jan, GPT4All, user folders…).
+///
+/// Safety rule: a folder is only offered for deletion as one model when it is clearly a model
+/// folder — it holds nothing much besides weights and sidecars, contains no other model folder,
+/// root or excluded location. Otherwise each weight file is offered on its own.
 public struct GenericFileSource: ModelSource {
     public let id: String
     public let displayName: String
@@ -10,29 +14,57 @@ public struct GenericFileSource: ModelSource {
     let groupDepth: Int?
     let excluding: [URL]
 
+    /// Non-weight content tolerated inside a model folder (READMEs, tokenizers, configs).
+    static let maxSidecarBytes: Int64 = 64 * 1024 * 1024
+
     public init(id: String, displayName: String, roots: [URL], groupDepth: Int? = nil, excluding: [URL] = []) {
         self.id = id
         self.displayName = displayName
-        self.roots = roots.map(\.canonical)
+        self.roots = roots.map(\.resolvedRoot)
         self.groupDepth = groupDepth
-        self.excluding = excluding.map(\.canonical)
+        self.excluding = excluding.map(\.resolvedRoot)
     }
 
     public func scan(minSize: Int64) -> [ModelItem] {
-        var seen = Set<UInt64>()
-        return roots.flatMap { root in
-            groups(in: root).compactMap { group, files in
-                makeItem(group: group, files: files, root: root, minSize: minSize, seen: &seen)
-            }
+        roots.flatMap { root in
+            candidates(in: root).compactMap { makeItem($0, minSize: minSize) }
         }
     }
 
-    /// Model group URL → model files it contains.
-    private func groups(in root: URL) -> [URL: [URL]] {
-        var result: [URL: [URL]] = [:]
+    /// A model to offer: either a single weight file or a folder of them.
+    private struct Candidate {
+        let url: URL
+        let files: [URL]
+        var isFile: Bool { files == [url] }
+    }
+
+    private func candidates(in root: URL) -> [Candidate] {
+        let groups = Dictionary(grouping: modelFiles(in: root)) { groupURL(for: $0, root: root) }
+        let folders = groups.keys.filter { groups[$0] != [$0] }
+        return groups.flatMap { url, files -> [Candidate] in
+            let isFolder = groups[url] != [url]
+            if isFolder && !isSafeModelFolder(url, files: files, root: root, otherFolders: folders) {
+                return files.map { Candidate(url: $0, files: [$0]) }
+            }
+            return [Candidate(url: url, files: files)]
+        }
+    }
+
+    private func isSafeModelFolder(_ folder: URL, files: [URL], root: URL, otherFolders: [URL]) -> Bool {
+        if folder == root { return false }
+        if otherFolders.contains(where: { $0 != folder && $0.isWithin(folder) }) { return false }
+        if (excluding + roots).contains(where: { $0 != folder && $0.isWithin(folder) }) { return false }
+        let modelBytes = files.reduce(Int64(0)) { $0 + DiskSize.allocatedSize(of: $1) }
+        let sidecarBytes = DiskSize.allocatedSize(of: folder) - modelBytes
+        return sidecarBytes <= min(Self.maxSidecarBytes, modelBytes / 4)
+    }
+
+    /// Weight files (and Core ML bundles) under `root`, skipping hidden items, symlinks and exclusions.
+    private func modelFiles(in root: URL) -> [URL] {
+        var result: [URL] = []
         guard let e = FileManager.default.enumerator(
             at: root, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
-            options: [], errorHandler: { _, _ in true }) else { return [:] }
+            options: [], errorHandler: { _, _ in true }) else { return [] }
 
         while let url = (e.nextObject() as? URL)?.canonical {
             if excluding.contains(url) { e.skipDescendants(); continue }
@@ -44,31 +76,31 @@ public struct GenericFileSource: ModelSource {
             let isPackage = ModelFileKind.packageExtensions.contains(url.pathExtension.lowercased())
             if v?.isDirectory == true && !isPackage { continue }
             if isPackage { e.skipDescendants() }
-            guard ModelFileKind.isModelFile(url) else { continue }
-            result[groupURL(for: url, root: root), default: []].append(url)
+            if ModelFileKind.isModelFile(url) { result.append(url) }
         }
         return result
     }
 
+    /// The model a file belongs to: the folder at `groupDepth`, else its parent folder,
+    /// or the file itself when it sits directly in the root (or above `groupDepth`).
     private func groupURL(for file: URL, root: URL) -> URL {
         let rel = Array(file.pathComponents.dropFirst(root.pathComponents.count))
-        if let depth = groupDepth, rel.count > depth {
+        if let depth = groupDepth {
+            guard rel.count > depth else { return file }
             return rel.prefix(depth).reduce(root) { $0.appendingPathComponent($1) }.canonical
         }
         let parent = file.deletingLastPathComponent().canonical
         return parent == root ? file : parent
     }
 
-    private func makeItem(group: URL, files: [URL], root: URL, minSize: Int64,
-                          seen: inout Set<UInt64>) -> ModelItem? {
-        let m = DiskMeasurement.of([group], seen: &seen)
+    private func makeItem(_ c: Candidate, minSize: Int64) -> ModelItem? {
+        let m = DiskMeasurement.of(c.url)
         guard m.bytes >= minSize else { return nil }
-        let isFile = group == files.first && files.count == 1
-        let name = isFile ? group.deletingPathExtension().lastPathComponent : group.lastPathComponent
-        let format = ModelFileKind.format(fileNames: files.map(\.lastPathComponent), modelName: name)
+        let name = c.isFile ? c.url.deletingPathExtension().lastPathComponent : c.url.lastPathComponent
+        let format = ModelFileKind.format(fileNames: c.files.map(\.lastPathComponent), modelName: name)
         return ModelItem(
             name: name, sourceID: id, sourceName: displayName, format: format,
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
-            primaryPath: group, deletion: .paths([group]), note: ModelFileKind.note(for: format))
+            primaryPath: c.url, deletion: .paths([c.url]), note: ModelFileKind.note(for: format))
     }
 }

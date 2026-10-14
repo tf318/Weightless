@@ -7,7 +7,7 @@ public struct HuggingFaceHubSource: ModelSource {
     public let displayName = "Hugging Face"
     public let roots: [URL]
 
-    public init(root: URL) { roots = [root.canonical] }
+    public init(root: URL) { roots = [root.resolvedRoot] }
 
     public func scan(minSize: Int64) -> [ModelItem] {
         roots.flatMap { root in

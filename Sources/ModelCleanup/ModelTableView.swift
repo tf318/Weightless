@@ -54,11 +54,11 @@ struct ModelTableView: View {
             reveal(ids)
         }
         .onKeyPress(.space) {
-            guard !store.selection.isEmpty else { return .ignored }
-            reveal(store.selection)
+            guard !store.actionableSelection.isEmpty else { return .ignored }
+            reveal(store.actionableSelection)
             return .handled
         }
-        .onDeleteCommand { if !store.selection.isEmpty { onDelete(store.selection) } }
+        .onDeleteCommand { onDelete(store.actionableSelection) }
     }
 
     private func urls(_ ids: Set<ModelItem.ID>) -> [URL] {

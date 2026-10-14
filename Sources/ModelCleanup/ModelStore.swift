@@ -3,12 +3,14 @@ import Observation
 import ModelCleanupCore
 
 /// Single owner of app state. Views read from it and send user intents to it.
+/// Disk operations run one at a time, in order, so a scan can never undo the effect of a delete.
 @MainActor @Observable
 final class ModelStore {
     private(set) var items: [ModelItem] = []
     private(set) var isScanning = false
+    private(set) var isBusy = false
     private(set) var hasScanned = false
-    private(set) var scannedLocations: [(name: String, url: URL)] = []
+    private(set) var scannedLocations: [ScannedLocation] = []
     private(set) var lastDeletion: [DeleteResult] = []
     private(set) var toast: String?
 
@@ -18,19 +20,24 @@ final class ModelStore {
     var sortOrder = [KeyPathComparator(\ModelItem.sizeBytes, order: .reverse)]
 
     let settings: AppSettings
+    private let services: StoreServices
+    private var queueTail: Task<Void, Never>?
+    private var scanTask: Task<Void, Never>?
+    private var rescanRequested = false
     private var toastTask: Task<Void, Never>?
 
-    init(settings: AppSettings = AppSettings()) { self.settings = settings }
+    init(settings: AppSettings = AppSettings(), services: StoreServices = .live) {
+        self.settings = settings
+        self.services = services
+    }
 
     // MARK: Derived state
 
-    var filteredItems: [ModelItem] {
-        items
-            .filter { sourceFilter == nil || $0.sourceID == sourceFilter }
-            .filter { searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(searchText)
-                || $0.sourceName.localizedCaseInsensitiveContains(searchText) }
-            .sorted(using: sortOrder)
-    }
+    var query: ModelQuery { ModelQuery(searchText: searchText, sourceID: sourceFilter) }
+    var filteredItems: [ModelItem] { query.apply(to: items).sorted(using: sortOrder) }
+    /// Selected rows the user can currently see — the only ones actions may touch.
+    var actionableSelection: Set<ModelItem.ID> { query.visibleSelection(selection, in: items) }
+    var actionableBytes: Int64 { items.filter { actionableSelection.contains($0.id) }.reduce(0) { $0 + $1.sizeBytes } }
 
     var sources: [SourceSummary] {
         Dictionary(grouping: items, by: \.sourceID).map { id, group in
@@ -39,58 +46,43 @@ final class ModelStore {
         }.sorted { $0.bytes > $1.bytes }
     }
 
-    var selectedItems: [ModelItem] { items.filter { selection.contains($0.id) } }
-    var selectedBytes: Int64 { selectedItems.reduce(0) { $0 + $1.sizeBytes } }
     var totalBytes: Int64 { items.reduce(0) { $0 + $1.sizeBytes } }
-    var canUndo: Bool { lastDeletion.contains { !$0.trashed.isEmpty } }
+    var canUndo: Bool { !isBusy && lastDeletion.contains { !$0.trashed.isEmpty } }
 
     // MARK: Intents
 
+    /// Rescans disk. If a scan is already running, it runs once more when finished.
     func rescan() async {
-        guard !isScanning else { return }
-        isScanning = true
-        defer { isScanning = false; hasScanned = true }
-
-        let minSize = Int64(settings.minSizeMB) * 1_000_000
-        let folders = settings.customFolders
-        let (found, locations) = await Task.detached {
-            let builtIn = SourceRegistry.builtInSources()
-            let custom = SourceRegistry.customSource(folders: folders, excluding: builtIn.flatMap(\.roots))
-            let sources = builtIn + [custom]
-            let locations = sources.flatMap { s in s.roots.map { (name: s.displayName, url: $0) } }
-            return (await Scanner.scan(sources: sources, minSize: minSize), locations)
-        }.value
-
-        items = found
-        scannedLocations = locations
-        selection = selection.intersection(found.map(\.id))
-        if let filter = sourceFilter, !found.contains(where: { $0.sourceID == filter }) { sourceFilter = nil }
-    }
-
-    /// Deletes the given items. Returns error messages for any that failed.
-    func delete(_ ids: Set<ModelItem.ID>) async -> [String] {
-        let doomed = items.filter { ids.contains($0.id) }
-        let mode = settings.deleteMode
-        let results = await Task.detached { Deleter.delete(doomed, mode: mode) }.value
-
-        let succeeded = Set(results.filter { $0.error == nil }.map(\.item.id))
-        items.removeAll { succeeded.contains($0.id) }
-        selection.subtract(succeeded)
-        lastDeletion = results
-
-        let freed = results.filter { $0.error == nil }.reduce(Int64(0)) { $0 + $1.item.sizeBytes }
-        if freed > 0 {
-            showToast(mode == .trash ? "Moved \(DiskSize.format(freed)) to Trash" : "Freed \(DiskSize.format(freed))")
+        if let running = scanTask {
+            rescanRequested = true
+            await running.value
+            return
         }
-        return results.compactMap { r in r.error.map { "\(r.item.name): \($0)" } }
+        let task = Task { await enqueue { await self.runScans() } }
+        scanTask = task
+        await task.value
+        scanTask = nil
     }
 
-    /// Restores the last trashed batch. Returns error messages for anything that couldn't be put back.
+    /// Deletes the given items with the mode the user confirmed. Returns error messages.
+    func delete(_ ids: Set<ModelItem.ID>, mode: DeleteMode) async -> [String] {
+        await enqueue {
+            let doomed = self.items.filter { ids.contains($0.id) }
+            guard !doomed.isEmpty else { return [] }
+            let results = await self.services.delete(doomed, mode)
+            self.applyDeletion(results, mode: mode)
+            return results.compactMap { r in r.error.map { "\(r.item.name): \($0)" } }
+        }
+    }
+
+    /// Restores the last trashed batch. Returns error messages.
     func undoLastDeletion() async -> [String] {
-        let batch = lastDeletion
-        lastDeletion = []
-        let errors = await Task.detached { Deleter.restore(batch) }.value
-        dismissToast()
+        let errors: [String] = await enqueue {
+            let batch = self.lastDeletion
+            self.lastDeletion = []
+            self.dismissToast()
+            return await self.services.restore(batch)
+        }
         await rescan()
         return errors
     }
@@ -103,6 +95,56 @@ final class ModelStore {
     func dismissToast() {
         toastTask?.cancel()
         toast = nil
+    }
+
+    /// Waits for all queued disk operations to finish.
+    func waitUntilIdle() async {
+        while let tail = queueTail {
+            await tail.value
+            if queueTail == tail { break }
+        }
+    }
+
+    // MARK: Private
+
+    /// Runs `operation` after every previously queued operation has finished.
+    private func enqueue<T: Sendable>(_ operation: @escaping @MainActor () async -> T) async -> T {
+        let previous = queueTail
+        let task = Task { @MainActor in
+            await previous?.value
+            self.isBusy = true
+            let result = await operation()
+            self.isBusy = false
+            return result
+        }
+        queueTail = Task { _ = await task.value }
+        return await task.value
+    }
+
+    private func runScans() async {
+        isScanning = true
+        repeat {
+            rescanRequested = false
+            let minSize = Int64(settings.minSizeMB) * 1_000_000
+            let (found, locations) = await services.scan(settings.customFolders, minSize)
+            items = found
+            scannedLocations = locations
+        } while rescanRequested
+        selection.formIntersection(items.map(\.id))
+        if let filter = sourceFilter, !items.contains(where: { $0.sourceID == filter }) { sourceFilter = nil }
+        isScanning = false
+        hasScanned = true
+    }
+
+    private func applyDeletion(_ results: [DeleteResult], mode: DeleteMode) {
+        let succeeded = Set(results.filter { $0.error == nil }.map(\.item.id))
+        items.removeAll { succeeded.contains($0.id) }
+        selection.subtract(succeeded)
+        lastDeletion = results
+        let freed = results.filter { $0.error == nil }.reduce(Int64(0)) { $0 + $1.item.sizeBytes }
+        if freed > 0 {
+            showToast(mode == .trash ? "Moved \(DiskSize.format(freed)) to Trash" : "Freed \(DiskSize.format(freed))")
+        }
     }
 
     private func showToast(_ message: String) {

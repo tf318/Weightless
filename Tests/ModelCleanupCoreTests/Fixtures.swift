@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 func makeTempDir() throws -> URL {
@@ -15,19 +16,29 @@ func writeFile(_ url: URL, bytes: Int) throws {
 
 let MB = 1_000_000
 
+/// A realistic 64-hex sha256 digest derived from a short readable label.
+func digestHex(_ label: String) -> String {
+    SHA256.hash(data: Data(label.utf8)).map { String(format: "%02x", $0) }.joined()
+}
+
+/// Blob file for a fixture layer label.
+func ollamaBlob(_ root: URL, _ label: String) -> URL {
+    root.appendingPathComponent("blobs/sha256-\(digestHex(label))")
+}
+
 /// Writes an Ollama-style manifest and its blobs under `root` (= ".../models").
-/// `layers` maps digest hex → blob size; blobs already present are left alone.
+/// `layers` maps a layer label → blob size; blobs already present are left alone.
 @discardableResult
 func writeOllamaModel(_ root: URL, namespace: String = "library", model: String, tag: String,
                       layers: [String: Int]) throws -> URL {
-    for (hex, size) in layers {
-        let blob = root.appendingPathComponent("blobs/sha256-\(hex)")
+    for (label, size) in layers {
+        let blob = ollamaBlob(root, label)
         if !FileManager.default.fileExists(atPath: blob.path) { try writeFile(blob, bytes: size) }
     }
     let manifest = root.appendingPathComponent("manifests/registry.ollama.ai/\(namespace)/\(model)/\(tag)")
-    let layerJSON = layers.keys.sorted().map { #"{"digest":"sha256:\#($0)","size":1}"# }.joined(separator: ",")
+    let layerJSON = layers.keys.sorted().map { #"{"digest":"sha256:\#(digestHex($0))","size":1}"# }.joined(separator: ",")
     try FileManager.default.createDirectory(at: manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try Data(#"{"schemaVersion":2,"config":{"digest":"sha256:cfg\#(model)\#(tag)"},"layers":[\#(layerJSON)]}"#.utf8)
+    try Data(#"{"schemaVersion":2,"config":{"digest":"sha256:\#(digestHex("cfg" + model + tag))"},"layers":[\#(layerJSON)]}"#.utf8)
         .write(to: manifest)
     return manifest
 }

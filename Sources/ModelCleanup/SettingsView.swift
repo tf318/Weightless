@@ -3,7 +3,7 @@ import ModelCleanupCore
 
 struct SettingsView: View {
     @Bindable var settings: AppSettings
-    let scannedLocations: [(name: String, url: URL)]
+    let scannedLocations: [ScannedLocation]
 
     var body: some View {
         Form {

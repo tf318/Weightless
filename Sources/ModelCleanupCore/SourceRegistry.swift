@@ -42,13 +42,19 @@ public enum SourceRegistry {
         GenericFileSource(id: "custom", displayName: "Custom folders", roots: existing(folders), excluding: excluding)
     }
 
+    /// Existing directories, symlinks resolved, with duplicates and folders nested inside
+    /// another listed folder removed (the outer folder already covers them).
     static func existing(_ urls: [URL]) -> [URL] {
-        var seen = Set<String>()
-        return urls.map(\.canonical).filter { url in
+        let dirs = urls.map(\.resolvedRoot).filter { url in
             var isDir: ObjCBool = false
             return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue
-                && seen.insert(url.path).inserted
         }
+        var result: [URL] = []
+        for url in dirs where !result.contains(where: { url.isWithin($0) }) {
+            result.removeAll { $0.isWithin(url) }
+            result.append(url)
+        }
+        return result
     }
 
     static func lmStudioDownloadsFolder(home: URL) -> URL? {

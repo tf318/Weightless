@@ -4,8 +4,9 @@ import ModelCleanupCore
 
 struct ContentView: View {
     @Bindable var store: ModelStore
-    @State private var pendingDeletion: Set<ModelItem.ID>?
+    @State private var pendingDeletion: PendingDeletion?
     @State private var errorMessages: [String] = []
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         NavigationSplitView {
@@ -19,9 +20,9 @@ struct ContentView: View {
         }
         .frame(minWidth: 900, minHeight: 560)
         .sheet(isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } })) {
-            if let ids = pendingDeletion {
-                DeleteConfirmSheet(items: store.items.filter { ids.contains($0.id) },
-                                   mode: store.settings.deleteMode) { performDelete(ids) }
+            if let pending = pendingDeletion {
+                DeleteConfirmSheet(items: store.items.filter { pending.ids.contains($0.id) },
+                                   mode: pending.mode) { performDelete(pending) }
             }
         }
         .alert("Some items couldn’t be processed", isPresented: Binding(
@@ -41,8 +42,7 @@ struct ContentView: View {
         .task { if !store.hasScanned { await store.rescan() } }
         .focusedSceneValue(\.modelActions, ModelActions(
             rescan: { Task { await store.rescan() } },
-            deleteSelected: store.selection.isEmpty ? nil : { pendingDeletion = store.selection },
-            undo: store.canUndo ? { undo() } : nil,
+            deleteSelected: store.actionableSelection.isEmpty || store.isBusy ? nil : { requestDelete(store.actionableSelection) },
             addFolder: addFolder))
     }
 
@@ -59,12 +59,12 @@ struct ContentView: View {
             }
         } else {
             VStack(spacing: 0) {
-                StorageBarView(modelBytes: store.totalBytes, selectedBytes: store.selectedBytes)
+                StorageBarView(modelBytes: store.totalBytes, selectedBytes: store.actionableBytes)
                     .padding([.horizontal, .top], 16).padding(.bottom, 12)
                 if store.filteredItems.isEmpty {
                     ContentUnavailableView.search(text: store.searchText)
                 } else {
-                    ModelTableView(store: store) { pendingDeletion = $0 }
+                    ModelTableView(store: store) { requestDelete($0) }
                 }
                 footer
             }
@@ -73,21 +73,21 @@ struct ContentView: View {
 
     private var footer: some View {
         HStack {
-            if store.selection.isEmpty {
+            if store.actionableSelection.isEmpty {
                 Text("Select models to free up space").foregroundStyle(.secondary)
             } else {
-                Text("\(store.selection.count) selected · \(DiskSize.format(store.selectedBytes))")
+                Text("\(store.actionableSelection.count) selected · \(DiskSize.format(store.actionableBytes))")
                     .monospacedDigit()
             }
             Spacer()
             Button(role: .destructive) {
-                pendingDeletion = store.selection
+                requestDelete(store.actionableSelection)
             } label: {
                 Label(store.settings.deleteMode == .trash ? "Move to Trash…" : "Delete…", systemImage: "trash")
             }
             .buttonStyle(.borderedProminent)
             .tint(.red)
-            .disabled(store.selection.isEmpty)
+            .disabled(store.actionableSelection.isEmpty || store.isBusy)
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(.bar)
@@ -119,14 +119,31 @@ struct ContentView: View {
         return "\(items.count) models · \(DiskSize.format(items.reduce(0) { $0 + $1.sizeBytes }))"
     }
 
-    private func performDelete(_ ids: Set<ModelItem.ID>) {
+    private func requestDelete(_ ids: Set<ModelItem.ID>) {
+        guard !ids.isEmpty, !store.isBusy else { return }
+        // The mode is fixed now, so the sheet's promise ("can undo" / "permanent") is what happens.
+        pendingDeletion = PendingDeletion(ids: ids, mode: store.settings.deleteMode)
+    }
+
+    private func performDelete(_ pending: PendingDeletion) {
         Task {
-            let errors = await store.delete(ids)
-            errorMessages = errors
+            errorMessages = await store.delete(pending.ids, mode: pending.mode)
+            if pending.mode == .trash && store.canUndo { registerUndo() }
         }
     }
 
+    /// Hooks into the standard Edit ▸ Undo (⌘Z), so text fields keep their own undo.
+    private func registerUndo() {
+        guard let undoManager else { return }
+        undoManager.removeAllActions(withTarget: store)
+        undoManager.registerUndo(withTarget: store) { store in
+            Task { @MainActor in errorMessages = await store.undoLastDeletion() }
+        }
+        undoManager.setActionName("Move to Trash")
+    }
+
     private func undo() {
+        undoManager?.removeAllActions(withTarget: store)
         Task { errorMessages = await store.undoLastDeletion() }
     }
 
@@ -142,11 +159,15 @@ struct ContentView: View {
     }
 }
 
+struct PendingDeletion {
+    let ids: Set<ModelItem.ID>
+    let mode: DeleteMode
+}
+
 /// Menu-bar commands routed to the active window.
 struct ModelActions {
     let rescan: () -> Void
     let deleteSelected: (() -> Void)?
-    let undo: (() -> Void)?
     let addFolder: () -> Void
 }
 

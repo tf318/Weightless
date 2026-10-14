@@ -14,6 +14,12 @@ public struct DeleteResult: Sendable {
     public let item: ModelItem
     public let error: String?
     public let trashed: [TrashedFile]
+
+    public init(item: ModelItem, error: String?, trashed: [TrashedFile]) {
+        self.item = item
+        self.error = error
+        self.trashed = trashed
+    }
 }
 
 /// Carries out each item's `Deletion`. Never touches anything an item didn't declare,
@@ -29,18 +35,15 @@ public enum Deleter {
     }
 
     public static func delete(_ items: [ModelItem], mode: DeleteMode,
-                              ollamaCLI: URL? = findOllamaCLI(),
                               trash: Trasher = systemTrash) -> [DeleteResult] {
         let ollamaBlobs = plannedOllamaBlobs(items)
         return items.map { item in
             switch item.deletion {
             case .paths(let urls):
                 return remove(urls, item: item, mode: mode, trash: trash, missingIsError: true)
-            case let .ollamaManifest(_, manifest, name):
-                // `ollama rm` is only used for permanent deletes: trashed files must stay restorable.
-                if mode == .permanent, let cli = ollamaCLI, run(cli, ["rm", name]) {
-                    return DeleteResult(item: item, error: nil, trashed: [])
-                }
+            case let .ollamaManifest(_, manifest, _):
+                // Files are removed directly (not via `ollama rm`): that always acts on exactly the
+                // store we scanned, and keeps trashed models restorable.
                 guard FileManager.default.fileExists(atPath: manifest.path) else {
                     return DeleteResult(item: item, error: "Already removed", trashed: [])
                 }
@@ -64,11 +67,6 @@ public enum Deleter {
         }
     }
 
-    public static func findOllamaCLI() -> URL? {
-        ["/opt/homebrew/bin/ollama", "/usr/local/bin/ollama", "/Applications/Ollama.app/Contents/Resources/ollama"]
-            .map { URL(filePath: $0) }
-            .first { FileManager.default.isExecutableFile(atPath: $0.path) }
-    }
 
     /// For each Ollama item, the blobs that become unreferenced once every Ollama item in this
     /// batch is gone. A blob shared only within the batch is assigned to the first item using it.
@@ -116,14 +114,4 @@ public enum Deleter {
                             trashed: trashed)
     }
 
-    private static func run(_ executable: URL, _ args: [String]) -> Bool {
-        let p = Process()
-        p.executableURL = executable
-        p.arguments = args
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return false }
-        p.waitUntilExit()
-        return p.terminationStatus == 0
-    }
 }

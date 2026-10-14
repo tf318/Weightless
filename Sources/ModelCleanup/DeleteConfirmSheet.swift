@@ -23,19 +23,24 @@ struct DeleteConfirmSheet: View {
                     .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
             }
 
-            if items.count > 1 {
-                List(items) { item in
-                    HStack {
-                        Image(systemName: SourceStyle.symbol(for: item.sourceID))
-                            .foregroundStyle(SourceStyle.tint(for: item.sourceID))
+            // Always show exactly what will be removed, with full paths.
+            List(items) { item in
+                HStack {
+                    Image(systemName: SourceStyle.symbol(for: item.sourceID))
+                        .foregroundStyle(SourceStyle.tint(for: item.sourceID))
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(item.name).lineLimit(1).truncationMode(.middle)
-                        Spacer()
-                        Text(DiskSize.format(item.sizeBytes)).monospacedDigit().foregroundStyle(.secondary)
+                        Text(item.primaryPath.path(percentEncoded: false))
+                            .font(.caption).foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.head)
+                            .help(item.primaryPath.path(percentEncoded: false))
                     }
+                    Spacer()
+                    Text(DiskSize.format(item.sizeBytes)).monospacedDigit().foregroundStyle(.secondary)
                 }
-                .frame(height: min(CGFloat(items.count) * 28 + 12, 200))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
             }
+            .frame(height: min(CGFloat(items.count) * 40 + 12, 240))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
 
             Group {
                 if mode == .trash {
@@ -64,6 +69,6 @@ struct DeleteConfirmSheet: View {
             .controlSize(.large)
         }
         .padding(24)
-        .frame(width: 420)
+        .frame(width: 480)
     }
 }

@@ -11,18 +11,15 @@ struct ModelCleanupApp: App {
         }
         .windowToolbarStyle(.unified)
         .commands {
-            CommandGroup(replacing: .undoRedo) {
-                Button("Undo Delete") { actions?.undo?() }
-                    .keyboardShortcut("z")
-                    .disabled(actions?.undo == nil)
-            }
             CommandGroup(after: .newItem) {
                 Button("Add Folder…") { actions?.addFolder() }
                     .keyboardShortcut("o")
+                    .disabled(actions == nil)
             }
             CommandMenu("Models") {
                 Button("Rescan") { actions?.rescan() }
                     .keyboardShortcut("r")
+                    .disabled(actions == nil)
                 Button("Delete Selected…") { actions?.deleteSelected?() }
                     .keyboardShortcut(.delete, modifiers: .command)
                     .disabled(actions?.deleteSelected == nil)

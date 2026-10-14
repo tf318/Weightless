@@ -8,7 +8,7 @@ public struct OllamaSource: ModelSource {
     public let roots: [URL]
     var root: URL { roots[0] }
 
-    public init(root: URL) { roots = [root.canonical] }
+    public init(root: URL) { roots = [root.resolvedRoot] }
 
     public struct Manifest: Sendable {
         public let url: URL
@@ -20,6 +20,11 @@ public struct OllamaSource: ModelSource {
         struct Layer: Decodable { let digest: String }
         let config: Layer?
         let layers: [Layer]
+    }
+
+    /// Only `sha256:<64 hex>` digests are accepted, so a manifest can't point outside `blobs/`.
+    static func isValidDigest(_ digest: String) -> Bool {
+        digest.wholeMatch(of: /sha256:[0-9a-f]{64}/) != nil
     }
 
     public static func blobPath(root: URL, digest: String) -> URL {
@@ -36,8 +41,9 @@ public struct OllamaSource: ModelSource {
             guard rel.count == 4,
                   let data = try? Data(contentsOf: url),
                   let json = try? JSONDecoder().decode(ManifestJSON.self, from: data) else { return nil }
-            return Manifest(url: url.canonical, modelName: Self.displayName(rel),
-                            digests: ([json.config].compactMap { $0 } + json.layers).map(\.digest))
+            let digests = ([json.config].compactMap { $0 } + json.layers).map(\.digest)
+            guard digests.allSatisfy(Self.isValidDigest) else { return nil }   // never trust paths from JSON
+            return Manifest(url: url.canonical, modelName: Self.displayName(rel), digests: digests)
         }
     }
 

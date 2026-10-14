@@ -11,5 +11,6 @@ let package = Package(
         .target(name: "ModelCleanupCore"),
         .executableTarget(name: "ModelCleanup", dependencies: ["ModelCleanupCore"]),
         .testTarget(name: "ModelCleanupCoreTests", dependencies: ["ModelCleanupCore"]),
+        .testTarget(name: "ModelCleanupTests", dependencies: ["ModelCleanup", "ModelCleanupCore"]),
     ]
 )
