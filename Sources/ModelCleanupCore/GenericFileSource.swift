@@ -65,10 +65,10 @@ public struct GenericFileSource: ModelSource {
         guard m.bytes >= minSize else { return nil }
         let isFile = group == files.first && files.count == 1
         let name = isFile ? group.deletingPathExtension().lastPathComponent : group.lastPathComponent
+        let format = ModelFileKind.format(fileNames: files.map(\.lastPathComponent), modelName: name)
         return ModelItem(
-            name: name, sourceID: id, sourceName: displayName,
-            format: ModelFileKind.format(fileNames: files.map(\.lastPathComponent), modelName: name),
+            name: name, sourceID: id, sourceName: displayName, format: format,
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
-            primaryPath: group, deletion: .paths([group]))
+            primaryPath: group, deletion: .paths([group]), note: ModelFileKind.note(for: format))
     }
 }

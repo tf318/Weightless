@@ -1,0 +1,65 @@
+import SwiftUI
+import ModelCleanupCore
+
+struct SettingsView: View {
+    @Bindable var settings: AppSettings
+    let scannedLocations: [(name: String, url: URL)]
+
+    var body: some View {
+        Form {
+            Section("When deleting") {
+                Picker("Deleted models", selection: $settings.deleteMode) {
+                    Text("Move to Trash (can undo)").tag(DeleteMode.trash)
+                    Text("Delete permanently").tag(DeleteMode.permanent)
+                }
+                .pickerStyle(.radioGroup)
+            }
+            Section {
+                Stepper(value: $settings.minSizeMB, in: 10...10_000, step: 10) {
+                    LabeledContent("Hide files smaller than", value: "\(settings.minSizeMB) MB")
+                }
+            } footer: {
+                Text("Rescan to apply.").font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Extra folders to scan") {
+                if settings.customFolders.isEmpty {
+                    Text("None — add external drives or other model folders here.").foregroundStyle(.secondary)
+                }
+                ForEach(settings.customFolders, id: \.self) { url in
+                    HStack {
+                        Label(url.path, systemImage: "folder").lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button("Remove", systemImage: "minus.circle") { settings.removeCustomFolder(url) }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    }
+                }
+                Button("Add Folder…", systemImage: "plus") { addFolder() }
+            }
+            Section("Locations scanned") {
+                ForEach(scannedLocations, id: \.url) { loc in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(loc.name)
+                            Text(loc.url.path).font(.caption).foregroundStyle(.secondary)
+                                .lineLimit(1).truncationMode(.middle)
+                        }
+                        Spacer()
+                        Button("Reveal", systemImage: "arrow.right.circle") {
+                            NSWorkspace.shared.activateFileViewerSelecting([loc.url])
+                        }
+                        .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 520, height: 560)
+    }
+
+    private func addFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        if panel.runModal() == .OK, let url = panel.url { settings.addCustomFolder(url) }
+    }
+}

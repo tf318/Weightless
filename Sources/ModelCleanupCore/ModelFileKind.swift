@@ -18,11 +18,19 @@ enum ModelFileKind {
         let exts = Set(fileNames.map { ($0 as NSString).pathExtension.lowercased() })
         let lowerName = modelName.lowercased()
         if exts.contains("gguf") { return .gguf }
+        if fileNames.contains(where: { $0.lowercased().contains("ggml") && $0.lowercased().hasSuffix(".bin") }) {
+            return .ggml
+        }
         if exts.contains("npz") || (exts.contains("safetensors") && lowerName.contains("mlx")) { return .mlx }
         if exts.contains("safetensors") { return .safetensors }
         if !exts.isDisjoint(with: ["mlmodel", "mlmodelc", "mlpackage"]) { return .coreml }
         if exts.contains("onnx") { return .onnx }
         if !exts.isDisjoint(with: ["bin", "pt", "pth", "ckpt"]) { return .pytorch }
         return .other
+    }
+
+    /// Extra context worth showing the user for a format, if any.
+    static func note(for format: ModelFormat) -> String? {
+        format == .ggml ? "Legacy GGML format — current tools can’t load it" : nil
     }
 }

@@ -2,11 +2,12 @@ import Foundation
 
 /// The on-disk format family of a model, used for display and filtering.
 public enum ModelFormat: String, Sendable, CaseIterable {
-    case gguf, mlx, safetensors, pytorch, coreml, onnx, ollama, other
+    case gguf, ggml, mlx, safetensors, pytorch, coreml, onnx, ollama, other
 
     public var displayName: String {
         switch self {
         case .gguf: "GGUF"
+        case .ggml: "GGML"
         case .mlx: "MLX"
         case .safetensors: "Safetensors"
         case .pytorch: "PyTorch"
