@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ModelCleanupCore
+@testable import WeightlessCore
 
 @Suite struct HuggingFaceHubSourceTests {
     /// Builds a hub-cache repo: blob file plus a snapshot symlink pointing at it.

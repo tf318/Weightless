@@ -1,5 +1,5 @@
 import Foundation
-import ModelCleanupCore
+import WeightlessCore
 
 struct ScannedLocation: Hashable, Sendable {
     let name: String

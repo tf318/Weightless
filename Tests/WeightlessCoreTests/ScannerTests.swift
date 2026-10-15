@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ModelCleanupCore
+@testable import WeightlessCore
 
 @Suite struct ScannerTests {
     func sources(home: URL, env: [String: String] = [:]) -> [any ModelSource] {

@@ -1,5 +1,5 @@
 import SwiftUI
-import ModelCleanupCore
+import WeightlessCore
 
 struct SettingsView: View {
     @Bindable var settings: AppSettings

@@ -2,15 +2,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "ModelCleanup",
+    name: "Weightless",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "ModelCleanup", targets: ["ModelCleanup"]),
+        .executable(name: "Weightless", targets: ["Weightless"]),
     ],
     targets: [
-        .target(name: "ModelCleanupCore"),
-        .executableTarget(name: "ModelCleanup", dependencies: ["ModelCleanupCore"]),
-        .testTarget(name: "ModelCleanupCoreTests", dependencies: ["ModelCleanupCore"]),
-        .testTarget(name: "ModelCleanupTests", dependencies: ["ModelCleanup", "ModelCleanupCore"]),
+        .target(name: "WeightlessCore"),
+        .executableTarget(name: "Weightless", dependencies: ["WeightlessCore"]),
+        .testTarget(name: "WeightlessCoreTests", dependencies: ["WeightlessCore"]),
+        .testTarget(name: "WeightlessTests", dependencies: ["Weightless", "WeightlessCore"]),
     ]
 )

@@ -1,5 +1,5 @@
 import SwiftUI
-import ModelCleanupCore
+import WeightlessCore
 
 struct ModelTableView: View {
     @Bindable var store: ModelStore

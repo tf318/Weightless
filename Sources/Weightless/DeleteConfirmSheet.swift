@@ -1,5 +1,5 @@
 import SwiftUI
-import ModelCleanupCore
+import WeightlessCore
 
 struct DeleteConfirmSheet: View {
     let items: [ModelItem]

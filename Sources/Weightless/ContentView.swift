@@ -1,6 +1,6 @@
 import SwiftUI
 import AppKit
-import ModelCleanupCore
+import WeightlessCore
 
 struct ContentView: View {
     @Bindable var store: ModelStore

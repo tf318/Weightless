@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ModelCleanupCore
+@testable import WeightlessCore
 
 /// Moves files into a temp folder instead of the user's real Trash.
 func fakeTrash() throws -> Deleter.Trasher {

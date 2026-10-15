@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ModelCleanupCore
+@testable import WeightlessCore
 
 @Suite struct ModelQueryTests {
     func item(_ name: String, _ source: String) -> ModelItem {

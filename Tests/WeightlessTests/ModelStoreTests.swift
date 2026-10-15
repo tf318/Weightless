@@ -1,7 +1,7 @@
 import Foundation
 import Testing
-@testable import ModelCleanup
-import ModelCleanupCore
+@testable import Weightless
+import WeightlessCore
 
 private func item(_ name: String, _ source: String = "ollama") -> ModelItem {
     ModelItem(name: name, sourceID: source, sourceName: source, format: .gguf, sizeBytes: 100,

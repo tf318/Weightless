@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import ModelCleanupCore
+import WeightlessCore
 
 /// Single owner of app state. Views read from it and send user intents to it.
 /// Disk operations run one at a time, in order, so a scan can never undo the effect of a delete.

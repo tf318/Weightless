@@ -1,12 +1,12 @@
 import SwiftUI
 
 @main
-struct ModelCleanupApp: App {
+struct WeightlessApp: App {
     @State private var store = ModelStore()
     @FocusedValue(\.modelActions) private var actions
 
     var body: some Scene {
-        Window("Model Cleanup", id: "main") {
+        Window("Weightless", id: "main") {
             ContentView(store: store)
         }
         .windowToolbarStyle(.unified)

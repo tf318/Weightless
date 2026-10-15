@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP_NAME="ModelCleanup"
-BUNDLE_ID="io.github.modelcleanup"
+APP_NAME="Weightless"
+BUNDLE_ID="io.github.tf318.weightless"
 VERSION="${1:-0.1.0}"
 APP="dist/${APP_NAME}.app"
 

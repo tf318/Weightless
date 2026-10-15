@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import ModelCleanupCore
+import WeightlessCore
 
 /// User preferences, persisted in UserDefaults.
 @MainActor @Observable

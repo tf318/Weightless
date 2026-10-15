@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ModelCleanupCore
+@testable import WeightlessCore
 
 @Suite struct DiskSizeTests {
     @Test func sizeOfDirectorySumsFiles() throws {

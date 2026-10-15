@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ModelCleanupCore
+@testable import WeightlessCore
 
 @Suite struct GenericFileSourceTests {
     func source(_ root: URL, depth: Int? = nil) -> GenericFileSource {

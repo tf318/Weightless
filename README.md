@@ -1,4 +1,4 @@
-# ModelCleanup
+# Weightless
 
 A small, native Mac app that finds the local LLM weights you've downloaded over time —
 from LM Studio, Ollama, llama.cpp, MLX, Jan, GPT4All and more — shows how much space each
@@ -17,14 +17,14 @@ Requires an Apple Silicon Mac (M1 or later) running macOS 14 Sonoma or newer.
 
 ## Install
 
-1. Download `ModelCleanup.zip` from the [latest release](../../releases/latest) and unzip it.
-2. Drag **ModelCleanup.app** to your Applications folder.
+1. Download `Weightless.zip` from the [latest release](../../releases/latest) and unzip it.
+2. Drag **Weightless.app** to your Applications folder.
 3. Open it. Because the app isn't notarised by Apple (it's a free open-source project
    without a paid developer account), macOS will say it can't verify the developer.
    Click **Done**, then open **System Settings → Privacy & Security**, scroll down and
    click **Open Anyway**. You only need to do this once.
 
-   Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/ModelCleanup.app`
+   Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Weightless.app`
 
 ## Where it looks
 
@@ -57,17 +57,17 @@ Anything else: **File → Add Folder…** (⌘O).
 Needs Xcode 16+ (or the Swift 6 toolchain).
 
 ```sh
-git clone <this repo> && cd ModelCleanup
+git clone https://github.com/tf318/Weightless.git && cd Weightless
 swift test                 # run the test suite
-scripts/build-app.sh       # builds dist/ModelCleanup.app
-open dist/ModelCleanup.app
+scripts/build-app.sh       # builds dist/Weightless.app
+open dist/Weightless.app
 ```
 
 ## Architecture
 
 ```
 Sources/
-  ModelCleanupCore/     Pure logic, no UI, fully unit-tested
+  WeightlessCore/     Pure logic, no UI, fully unit-tested
     ModelSource.swift         protocol every tool plugs into
     GenericFileSource.swift   folders of weight files (most tools)
     HuggingFaceHubSource.swift
@@ -75,7 +75,7 @@ Sources/
     SourceRegistry.swift      where each tool keeps its models
     Scanner.swift             runs sources concurrently, de-duplicates
     Deleter.swift             trash / permanent delete / undo
-  ModelCleanup/         Thin SwiftUI app; ModelStore owns all state
+  Weightless/         Thin SwiftUI app; ModelStore owns all state
 ```
 
 ### Adding a new tool

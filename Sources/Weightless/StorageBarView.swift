@@ -1,5 +1,5 @@
 import SwiftUI
-import ModelCleanupCore
+import WeightlessCore
 
 /// System Settings–style capacity bar: other data, models (with selection highlighted), and free space.
 struct StorageBarView: View {
