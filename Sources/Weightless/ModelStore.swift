@@ -31,6 +31,15 @@ final class ModelStore {
         self.services = services
     }
 
+    /// The sidebar's selection. "All Models" needs a real value, because a list ignores clicks
+    /// on a row whose tag is nil.
+    var sidebarSelection: SidebarItem {
+        get { sourceFilter.map(SidebarItem.source) ?? .all }
+        set {
+            if case .source(let id) = newValue { sourceFilter = id } else { sourceFilter = nil }
+        }
+    }
+
     // MARK: Derived state
 
     var query: ModelQuery { ModelQuery(searchText: searchText, sourceID: sourceFilter) }
@@ -156,6 +165,11 @@ final class ModelStore {
             self?.toast = nil
         }
     }
+}
+
+enum SidebarItem: Hashable {
+    case all
+    case source(String)
 }
 
 struct SourceSummary: Identifiable, Hashable {

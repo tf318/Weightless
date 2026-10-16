@@ -94,3 +94,14 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
         #expect(store.items.isEmpty)
     }
 }
+
+@MainActor @Suite struct SidebarSelectionTests {
+    @Test func choosingAllModelsClearsTheSourceFilter() async {
+        let store = makeStore(FakeBackend([item("a", "ollama")]))
+        store.sidebarSelection = .source("ollama")
+        #expect(store.sourceFilter == "ollama")
+        store.sidebarSelection = .all
+        #expect(store.sourceFilter == nil)
+        #expect(store.sidebarSelection == .all)
+    }
+}
