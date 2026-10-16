@@ -5,8 +5,6 @@ struct ModelTableView: View {
     @Bindable var store: ModelStore
     let onDelete: (Set<ModelItem.ID>) -> Void
 
-    private static let staleInterval: TimeInterval = 90 * 24 * 3600
-
     var body: some View {
         Table(store.filteredItems, selection: $store.selection, sortOrder: $store.sortOrder) {
             TableColumn("Name", value: \.name) { item in
@@ -40,7 +38,7 @@ struct ModelTableView: View {
             .width(min: 90, ideal: 100, max: 140)
 
             TableColumn("Last Used", value: \.lastUsedSortKey) { item in
-                LastUsedCell(date: item.lastUsed, staleAfter: Self.staleInterval)
+                LastUsedCell(item: item)
             }
             .width(min: 150, ideal: 190)
         }
@@ -91,25 +89,22 @@ struct FormatBadge: View {
     }
 }
 
+/// When the model's files were last read. Dates older than three months show in orange,
+/// so models you no longer use stand out as you scan the column.
 struct LastUsedCell: View {
-    let date: Date?
-    let staleAfter: TimeInterval
+    let item: ModelItem
 
     var body: some View {
-        HStack(spacing: 6) {
-            if let date {
-                Text(date, format: .relative(presentation: .named)).foregroundStyle(.secondary)
-                if Date.now.timeIntervalSince(date) > staleAfter {
-                    Text("Unused 3+ mo")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(.orange.opacity(0.15), in: Capsule())
-                }
+        Group {
+            if let date = item.lastUsed {
+                Text(date, format: .relative(presentation: .named))
+                    .foregroundStyle(item.isStale() ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
             } else {
                 Text("—").foregroundStyle(.tertiary)
             }
         }
-        .help("This date is approximate. It shows when the files were last read.")
+        .help(item.isStale()
+              ? "Not read for over three months. This date is approximate."
+              : "This date is approximate. It shows when the files were last read.")
     }
 }

@@ -9,7 +9,7 @@ Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over 
 - It looks in the folders that seven popular tools use, listed in the table below.
 - It also reads the folder settings you may have made with the `HF_HOME`, `HF_HUB_CACHE`, `OLLAMA_MODELS` and `LLAMA_CACHE` environment variables. (An environment variable is a setting your Mac passes to programs.)
 - Each row is one model, even when the model is split across many files. The row shows its size, file format and source, plus when its files were last read.
-- Models unread for more than three months get an orange "Unused 3+ mo" badge. Old GGML files, an early format that current tools can't load, get a note.
+- The date shows in orange when a model's files haven't been read for more than three months. Old GGML files, an early format that current tools can't load, get a note.
 - Deleting moves files to the Trash. Press ⌘Z to put them back at once, or use Put Back in Finder later.
 - Ollama models often share files. Weightless removes a shared file only when no other model still uses it.
 - You can add your own folders, such as one on an external drive.

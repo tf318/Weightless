@@ -61,3 +61,15 @@ public struct ModelItem: Identifiable, Hashable, Sendable {
         self.note = note
     }
 }
+
+extension ModelItem {
+    /// How long a model can sit unread before the app marks it as a candidate for deletion.
+    public static let staleAfter: TimeInterval = 90 * 24 * 3600
+
+    /// True when the model's files were last read more than `staleAfter` ago.
+    /// A model with no known date is never marked.
+    public func isStale(asOf now: Date = .now) -> Bool {
+        guard let lastUsed else { return false }
+        return now.timeIntervalSince(lastUsed) > Self.staleAfter
+    }
+}
