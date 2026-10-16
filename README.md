@@ -1,95 +1,97 @@
 # Weightless
 
-A small, native Mac app that finds the local LLM weights you've downloaded over time —
-from LM Studio, Ollama, llama.cpp, MLX, Jan, GPT4All and more — shows how much space each
-one takes, and lets you delete the ones you no longer use.
+This page is for Mac users who run large language models (LLMs, the AI models behind chat apps) on their own computer. It explains what Weightless does and how to install it. A later section, for developers, shows how the code is organised.
 
-- **Finds models automatically** in the places popular tools keep them (and honours
-  `HF_HOME`, `HF_HUB_CACHE`, `OLLAMA_MODELS`, `LLAMA_CACHE`).
-- **One row per model**, not per file — with size, format, source and when it was last used.
-  Stale (3+ months) and legacy GGML models are flagged.
-- **Safe deletion.** Moves to the Trash by default, with **Undo (⌘Z)**. Ollama models
-  that share layers are handled correctly — shared files are only removed when nothing uses them.
-- **Add your own folders**, e.g. an external drive.
-- Native SwiftUI, no dependencies, no network access, no telemetry.
+## What it does
 
-Requires an Apple Silicon Mac (M1 or later) running macOS 14 Sonoma or newer.
+Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over months, old models pile up in hidden folders. Weightless finds these files and lists each model with its size. You pick the ones you no longer need, and it moves them to the Trash.
+
+- It looks in the folders that seven popular tools use, listed in the table below.
+- It also reads the folder settings you may have made with the `HF_HOME`, `HF_HUB_CACHE`, `OLLAMA_MODELS` and `LLAMA_CACHE` environment variables. (An environment variable is a setting your Mac passes to programs.)
+- Each row is one model, even when the model is split across many files. The row shows its size, file format and source, plus when its files were last read.
+- Models unread for more than three months get an orange "Unused 3+ mo" badge. Old GGML files, an early format that current tools can't load, get a note.
+- Deleting moves files to the Trash. Press ⌘Z to put them back at once, or use Put Back in Finder later.
+- Ollama models often share files. Weightless removes a shared file only when no other model still uses it.
+- You can add your own folders, such as one on an external drive.
+
+Weightless supports macOS 14 (Sonoma) and later, on Macs with Apple silicon (the M1 chip or later).
 
 ## Install
 
-1. Download `Weightless.zip` from the [latest release](../../releases/latest) and unzip it.
-2. Drag **Weightless.app** to your Applications folder.
-3. Open it. Because the app isn't notarised by Apple (it's a free open-source project
-   without a paid developer account), macOS will say it can't verify the developer.
-   Click **Done**, then open **System Settings → Privacy & Security**, scroll down and
-   click **Open Anyway**. You only need to do this once.
+1. Download `Weightless.zip` from the [latest release](../../releases/latest).
+2. Double-click the zip file to unzip it.
+3. Drag **Weightless.app** to your Applications folder.
+4. Open the app. The first time, macOS warns that it can't check the developer. Click **Done**, open **System Settings**, then **Privacy & Security**. Scroll down and click **Open Anyway**. You only do this once.
 
-   Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Weightless.app`
+macOS shows that warning because Apple has not notarised the app. Notarising means Apple scans and approves an app, and it needs a paid developer account. If you prefer Terminal, this command clears the warning instead.
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Weightless.app
+```
 
 ## Where it looks
 
-| Tool | Location |
+| Tool | Folders |
 |---|---|
-| LM Studio | `~/.lmstudio/models`, `~/.cache/lm-studio/models`, custom folder from LM Studio settings |
-| Ollama | `$OLLAMA_MODELS` or `~/.ollama/models` |
-| Hugging Face cache (MLX, vLLM, transformers, llama.cpp `-hf`) | `$HF_HUB_CACHE`, `$HF_HOME/hub` or `~/.cache/huggingface/hub` |
-| llama.cpp | `$LLAMA_CACHE` or `~/Library/Caches/llama.cpp` |
+| LM Studio | `~/.lmstudio/models`, `~/.cache/lm-studio/models`, and any download folder set in LM Studio |
+| Ollama | `$OLLAMA_MODELS`, or `~/.ollama/models` |
+| Hugging Face cache, used by MLX, vLLM, transformers and llama.cpp | `$HF_HUB_CACHE`, `$HF_HOME/hub`, or `~/.cache/huggingface/hub` |
+| llama.cpp | `$LLAMA_CACHE`, or `~/Library/Caches/llama.cpp` |
 | Jan | `~/Library/Application Support/Jan/data/models`, `~/jan/models` |
 | GPT4All | `~/Library/Application Support/nomic.ai/GPT4All` |
-| Docker Model Runner | `~/.docker/models` |
 | Whisper | `~/.cache/whisper` |
 
-Anything else: **File → Add Folder…** (⌘O).
+The `~` sign means your home folder. To scan anywhere else, choose **File ▸ Add Folder…** (⌘O).
 
-## Keyboard
+## Keyboard shortcuts
 
-| | |
+| Keys | Action |
 |---|---|
-| ⌘R | Rescan |
-| ⌘⌫ / Delete | Delete selected |
-| ⌘Z | Undo last delete |
-| Space | Reveal in Finder |
+| ⌘R | Scan again |
+| ⌘⌫ or Delete | Delete the selected models |
+| ⌘Z | Undo the last delete |
+| Space | Show the model in Finder |
 | ⌘F | Search |
-| ⌘, | Settings |
+| ⌘, | Open Settings |
 
 ## Build from source
 
-Needs Xcode 16+ (or the Swift 6 toolchain).
+You need Xcode 16 or later, or the Swift 6 toolchain. These commands fetch the code, run the checks and build the app.
 
 ```sh
 git clone https://github.com/tf318/Weightless.git && cd Weightless
-swift test                 # run the test suite
-scripts/build-app.sh       # builds dist/Weightless.app
+swift test
+scripts/build-app.sh
 open dist/Weightless.app
 ```
 
-## Architecture
+## How the code is organised
+
+The code has two parts. `WeightlessCore` holds all the logic for finding models and deleting them. It has no screen code, so the checks in `Tests/` can run it against throwaway folders. `Weightless` is the app you see, written in SwiftUI (Apple's toolkit for building app screens). One object, `ModelStore`, holds everything the screens show.
 
 ```
 Sources/
-  WeightlessCore/     Pure logic, no UI, fully unit-tested
-    ModelSource.swift         protocol every tool plugs into
-    GenericFileSource.swift   folders of weight files (most tools)
+  WeightlessCore/
+    ModelSource.swift          the shape every tool's finder must follow
+    GenericFileSource.swift    finds plain folders of model files (most tools)
     HuggingFaceHubSource.swift
-    OllamaSource.swift        manifest/blob store with shared-layer accounting
-    SourceRegistry.swift      where each tool keeps its models
-    Scanner.swift             runs sources concurrently, de-duplicates
-    Deleter.swift             trash / permanent delete / undo
-  Weightless/         Thin SwiftUI app; ModelStore owns all state
+    OllamaSource.swift         reads Ollama's store and tracks shared files
+    SourceRegistry.swift       lists where each tool keeps its models
+    Scanner.swift              runs every finder at once and removes duplicates
+    Deleter.swift              deletes models, with undo
+  Weightless/                  the app's screens
 ```
 
 ### Adding a new tool
 
-Most tools just store weight files in a folder. Add one line to
-`SourceRegistry.builtInSources`:
+Most tools store model files in a plain folder. For those, add one line to `SourceRegistry.builtInSources`.
 
 ```swift
 GenericFileSource(id: "mytool", displayName: "My Tool", roots: existing([h("Library/Application Support/MyTool/models")])),
 ```
 
-then give it an SF Symbol and tint in `SourceStyle.swift`. Tools with their own storage
-layout (like Ollama) get their own `ModelSource` type. Pull requests welcome.
+Then give the tool an icon and colour in `SourceStyle.swift`. A tool with its own storage layout, as Ollama has, needs its own type that follows `ModelSource`. Pull requests are welcome.
 
-## License
+## Licence
 
-MIT
+Weightless uses the [MIT licence](LICENSE). You can use and change the code freely, as long as you keep the copyright notice.

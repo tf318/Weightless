@@ -23,24 +23,26 @@ struct ModelTableView: View {
                 }
                 .help(item.primaryPath.path)
             }
-            .width(min: 220, ideal: 340)
+            .width(min: 200, ideal: 320)
 
             TableColumn("Source", value: \.sourceName) { Text($0.sourceName).foregroundStyle(.secondary) }
-                .width(min: 90, ideal: 120)
+                .width(min: 90, ideal: 110)
 
             TableColumn("Format", value: \.format.rawValue) { FormatBadge(format: $0.format) }
-                .width(min: 70, ideal: 90)
+                .width(min: 90, ideal: 100)
 
             TableColumn("Size", value: \.sizeBytes) { item in
                 Text(DiskSize.format(item.sizeBytes)).monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .width(min: 70, ideal: 90)
+            .width(min: 90, ideal: 100, max: 140)
 
             TableColumn("Last Used", value: \.lastUsedSortKey) { item in
                 LastUsedCell(date: item.lastUsed, staleAfter: Self.staleInterval)
             }
-            .width(min: 110, ideal: 160)
+            .width(min: 150, ideal: 190)
         }
         .contextMenu(forSelectionType: ModelItem.ID.self) { ids in
             if !ids.isEmpty {
@@ -108,6 +110,6 @@ struct LastUsedCell: View {
                 Text("—").foregroundStyle(.tertiary)
             }
         }
-        .help("Approximate — based on when the files were last read")
+        .help("This date is approximate. It shows when the files were last read.")
     }
 }

@@ -10,6 +10,7 @@ struct WeightlessApp: App {
             ContentView(store: store)
         }
         .windowToolbarStyle(.unified)
+        .defaultSize(width: 1240, height: 760)   // room for the sidebar plus every column at its ideal width
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Add Folder…") { actions?.addFolder() }

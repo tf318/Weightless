@@ -44,7 +44,7 @@ struct DeleteConfirmSheet: View {
 
             Group {
                 if mode == .trash {
-                    Text("Moves to the Trash — you can undo with ⌘Z or Put Back from Finder. Empty the Trash to reclaim the space.")
+                    Text("Moves to the Trash. Press ⌘Z, or use Put Back in Finder, to restore. Empty the Trash to free the space.")
                         .foregroundStyle(.secondary)
                 } else {
                     Text("Permanently deletes the files. This can’t be undone.")

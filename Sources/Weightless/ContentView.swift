@@ -18,7 +18,7 @@ struct ContentView: View {
                 .searchable(text: $store.searchText, placement: .toolbar, prompt: "Search models")
                 .toolbar { toolbar }
         }
-        .frame(minWidth: 900, minHeight: 560)
+        .frame(minWidth: 960, minHeight: 560)
         .sheet(isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } })) {
             if let pending = pendingDeletion {
                 DeleteConfirmSheet(items: store.items.filter { pending.ids.contains($0.id) },

@@ -23,7 +23,7 @@ struct SettingsView: View {
             }
             Section("Extra folders to scan") {
                 if settings.customFolders.isEmpty {
-                    Text("None — add external drives or other model folders here.").foregroundStyle(.secondary)
+                    Text("No extra folders yet. Add an external drive or any other folder that holds models.").foregroundStyle(.secondary)
                 }
                 ForEach(settings.customFolders, id: \.self) { url in
                     HStack {
