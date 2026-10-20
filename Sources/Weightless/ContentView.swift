@@ -64,7 +64,7 @@ struct ContentView: View {
                 if store.filteredItems.isEmpty {
                     ContentUnavailableView.search(text: store.searchText)
                 } else {
-                    ModelTableView(store: store) { requestDelete($0) }
+                    ModelTableView(store: store, onDelete: requestDelete, onTrashDrop: handleTrashDrop)
                 }
                 footer
             }
@@ -123,6 +123,15 @@ struct ContentView: View {
         guard !ids.isEmpty, !store.isBusy else { return }
         // The mode is fixed now, so the sheet's promise ("can undo" / "permanent") is what happens.
         pendingDeletion = PendingDeletion(ids: ids, mode: store.settings.deleteMode)
+    }
+
+    private func handleTrashDrop(_ ids: Set<ModelItem.ID>) {
+        let ids = ids.intersection(store.items.map(\.id))
+        guard !ids.isEmpty, !store.isBusy else { return }
+        switch store.trashDropAction() {
+        case .deleteNow(let mode): performDelete(PendingDeletion(ids: ids, mode: mode))
+        case .confirm(let mode): pendingDeletion = PendingDeletion(ids: ids, mode: mode)
+        }
     }
 
     private func performDelete(_ pending: PendingDeletion) {

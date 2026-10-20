@@ -105,3 +105,17 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
         #expect(store.sidebarSelection == .all)
     }
 }
+
+@MainActor @Suite struct TrashDropTests {
+    @Test func dropOnTrashDeletesAtOnceWhenUndoIsPossible() {
+        let store = makeStore(FakeBackend([]))
+        store.settings.deleteMode = .trash
+        #expect(store.trashDropAction() == .deleteNow(.trash))
+    }
+
+    @Test func dropOnTrashAsksFirstWhenDeletionIsPermanent() {
+        let store = makeStore(FakeBackend([]))
+        store.settings.deleteMode = .permanent
+        #expect(store.trashDropAction() == .confirm(.permanent))
+    }
+}

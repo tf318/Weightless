@@ -58,6 +58,13 @@ final class ModelStore {
     var totalBytes: Int64 { items.reduce(0) { $0 + $1.sizeBytes } }
     var canUndo: Bool { !isBusy && lastDeletion.contains { !$0.trashed.isEmpty } }
 
+    /// What to do when models are dragged onto the Dock's Trash. Like Finder, it acts at once
+    /// when the deletion can be undone, and asks first when it can't.
+    func trashDropAction() -> TrashDropAction {
+        let mode = settings.deleteMode
+        return mode == .trash ? .deleteNow(mode) : .confirm(mode)
+    }
+
     // MARK: Intents
 
     /// Rescans disk. If a scan is already running, it runs once more when finished.
@@ -165,6 +172,11 @@ final class ModelStore {
             self?.toast = nil
         }
     }
+}
+
+enum TrashDropAction: Equatable {
+    case deleteNow(DeleteMode)
+    case confirm(DeleteMode)
 }
 
 enum SidebarItem: Hashable {

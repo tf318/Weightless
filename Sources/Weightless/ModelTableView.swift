@@ -4,9 +4,12 @@ import WeightlessCore
 struct ModelTableView: View {
     @Bindable var store: ModelStore
     let onDelete: (Set<ModelItem.ID>) -> Void
+    /// Called when rows are dropped on the Dock's Trash (macOS 26 and later).
+    let onTrashDrop: (Set<ModelItem.ID>) -> Void
+    @State private var dragTracker = DragTracker()
 
     var body: some View {
-        Table(store.filteredItems, selection: $store.selection, sortOrder: $store.sortOrder) {
+        Table(of: ModelItem.self, selection: $store.selection, sortOrder: $store.sortOrder) {
             TableColumn("Name", value: \.name) { item in
                 HStack(spacing: 8) {
                     Image(systemName: SourceStyle.symbol(for: item.sourceID))
@@ -41,7 +44,12 @@ struct ModelTableView: View {
                 LastUsedCell(item: item)
             }
             .width(min: 150, ideal: 190)
+        } rows: {
+            ForEach(store.filteredItems) { item in
+                TableRow(item).draggable(dragTracker.payload(for: item))
+            }
         }
+        .modifier(TrashDropSupport(tracker: dragTracker, onDrop: onTrashDrop))
         .contextMenu(forSelectionType: ModelItem.ID.self) { ids in
             if !ids.isEmpty {
                 Button("Reveal in Finder", systemImage: "folder") { reveal(ids) }
