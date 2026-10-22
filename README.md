@@ -11,6 +11,7 @@ Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over 
 - Each row is one model, even when the model is split across many files. The row shows its size, file format and source, plus when its files were last read.
 - The date shows in orange when a model's files haven't been read for more than three months. Old GGML files, an early format that current tools can't load, get a note.
 - Deleting moves files to the Trash. Press ⌘Z to put them back at once, or use Put Back in Finder later.
+- On macOS 26 and later, you can also drag models from the list onto the Trash in the Dock. ⌘Z undoes that too.
 - Ollama models often share files. Weightless removes a shared file only when no other model still uses it.
 - You can add your own folders, such as one on an external drive.
 
