@@ -13,7 +13,7 @@ func fakeTrash() throws -> Deleter.Trasher {
 }
 
 func pathItem(_ url: URL) -> ModelItem {
-    ModelItem(name: url.lastPathComponent, sourceID: "custom", sourceName: "Custom", format: .gguf,
+    ModelItem(name: url.lastPathComponent, tool: testTool(), format: .gguf,
               sizeBytes: 1, modified: nil, lastUsed: nil, primaryPath: url, deletion: .paths([url]))
 }
 

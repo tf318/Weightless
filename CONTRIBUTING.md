@@ -1,0 +1,54 @@
+# Contributing to Weightless
+
+This guide is for developers who want to build Weightless from source or change its code. It explains how to build the app and how the code fits together. The last section shows how to add support for a new tool. For what the app does and how to install it, see the [README](README.md).
+
+## Build and test
+
+You need Xcode 16 or later, or the Swift 6 toolchain, on a Mac with Apple silicon. These commands run the checks, then build the app into `dist/`.
+
+```sh
+git clone https://github.com/tf318/Weightless.git && cd Weightless
+swift test
+scripts/build-app.sh
+open dist/Weightless.app
+```
+
+The checks never touch your real models. Each one works in a throwaway folder, so your home folder stays untouched.
+
+## Releases
+
+Pushing a tag that starts with `v`, such as `v1.2.0`, starts the GitHub workflow in `.github/workflows/release.yml`. It builds the app and attaches `Weightless.zip` to a new release. The build stops if any check fails.
+
+## How the code is organised
+
+The code has two parts. `WeightlessCore` holds all the logic for finding models and deleting them. It has no screen code, so the checks in `Tests/` can run it against throwaway folders. `Weightless` is the app you see, written in SwiftUI (Apple's toolkit for building app screens). One object, `ModelStore`, holds everything the screens show.
+
+Inside each part, files sit in folders by what they do. The tests in `Tests/` use the same folders.
+
+```
+Sources/
+  WeightlessCore/
+    Models/      ModelItem (one model found on disk) and ModelQuery (search and filter)
+    Scanning/    ModelSource (the shape every tool's finder follows), Scanner, disk sizes
+    Tools/       Tool, ToolCatalog, and one finder per storage layout
+    Deleting/    Deleter, which moves models to the Trash or deletes them, with undo
+    Support/     small helpers for file paths
+  Weightless/
+    State/       ModelStore, settings, and the link to WeightlessCore
+    Views/       the window, sidebar, table and dialogs
+```
+
+A `Tool` value holds everything about one tool, such as its name, icon and colour. Each tool's default folder sits beside the code that reads it. Ollama's lives in `OllamaSource.swift`, for example.
+
+### Adding a new tool
+
+Most tools store model files in a plain folder. For those, open `Tools/ToolCatalog.swift`. Add a `Tool` at the bottom, then add its folders to `plainFolderTools`.
+
+```swift
+public static let myTool = Tool(id: "mytool", name: "My Tool", symbolName: "cube", accent: .teal)
+
+(.myTool, [env.path("Library/Application Support/MyTool/models")]),
+```
+
+That is the only file you need to change. A tool with its own storage layout, as Ollama has, needs its own type that follows `ModelSource`, in its own file in `Tools/`. Pull requests are welcome.
+

@@ -15,7 +15,7 @@ final class ModelStore {
     private(set) var toast: String?
 
     var searchText = ""
-    var sourceFilter: String?            // nil = all sources
+    var toolFilter: Tool.ID?             // nil = all tools
     var selection: Set<ModelItem.ID> = []
     var sortOrder = [KeyPathComparator(\ModelItem.sizeBytes, order: .reverse)]
 
@@ -34,24 +34,24 @@ final class ModelStore {
     /// The sidebar's selection. "All Models" needs a real value, because a list ignores clicks
     /// on a row whose tag is nil.
     var sidebarSelection: SidebarItem {
-        get { sourceFilter.map(SidebarItem.source) ?? .all }
+        get { toolFilter.map(SidebarItem.tool) ?? .all }
         set {
-            if case .source(let id) = newValue { sourceFilter = id } else { sourceFilter = nil }
+            if case .tool(let id) = newValue { toolFilter = id } else { toolFilter = nil }
         }
     }
 
     // MARK: Derived state
 
-    var query: ModelQuery { ModelQuery(searchText: searchText, sourceID: sourceFilter) }
+    var query: ModelQuery { ModelQuery(searchText: searchText, toolID: toolFilter) }
     var filteredItems: [ModelItem] { query.apply(to: items).sorted(using: sortOrder) }
     /// Selected rows the user can currently see — the only ones actions may touch.
     var actionableSelection: Set<ModelItem.ID> { query.visibleSelection(selection, in: items) }
     var actionableBytes: Int64 { items.filter { actionableSelection.contains($0.id) }.reduce(0) { $0 + $1.sizeBytes } }
 
-    var sources: [SourceSummary] {
-        Dictionary(grouping: items, by: \.sourceID).map { id, group in
-            SourceSummary(id: id, name: group[0].sourceName, count: group.count,
-                          bytes: group.reduce(0) { $0 + $1.sizeBytes })
+    /// One summary per tool that found models, largest first.
+    var tools: [ToolSummary] {
+        Dictionary(grouping: items, by: \.tool).map { tool, group in
+            ToolSummary(tool: tool, count: group.count, bytes: group.reduce(0) { $0 + $1.sizeBytes })
         }.sorted { $0.bytes > $1.bytes }
     }
 
@@ -147,7 +147,7 @@ final class ModelStore {
             scannedLocations = locations
         } while rescanRequested
         selection.formIntersection(items.map(\.id))
-        if let filter = sourceFilter, !items.contains(where: { $0.sourceID == filter }) { sourceFilter = nil }
+        if let filter = toolFilter, !items.contains(where: { $0.tool.id == filter }) { toolFilter = nil }
         isScanning = false
         hasScanned = true
     }
@@ -181,12 +181,12 @@ enum TrashDropAction: Equatable {
 
 enum SidebarItem: Hashable {
     case all
-    case source(String)
+    case tool(Tool.ID)
 }
 
-struct SourceSummary: Identifiable, Hashable {
-    let id: String
-    let name: String
+struct ToolSummary: Identifiable, Hashable {
+    let tool: Tool
     let count: Int
     let bytes: Int64
+    var id: Tool.ID { tool.id }
 }

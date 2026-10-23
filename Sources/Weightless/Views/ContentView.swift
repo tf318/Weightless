@@ -111,7 +111,7 @@ struct ContentView: View {
     }
 
     private var title: String {
-        store.sourceFilter.flatMap { id in store.sources.first { $0.id == id }?.name } ?? "All Models"
+        store.toolFilter.flatMap { id in store.tools.first { $0.id == id }?.tool.name } ?? "All Models"
     }
 
     private var subtitle: String {

@@ -12,9 +12,7 @@ struct ModelTableView: View {
         Table(of: ModelItem.self, selection: $store.selection, sortOrder: $store.sortOrder) {
             TableColumn("Name", value: \.name) { item in
                 HStack(spacing: 8) {
-                    Image(systemName: SourceStyle.symbol(for: item.sourceID))
-                        .foregroundStyle(SourceStyle.tint(for: item.sourceID))
-                        .frame(width: 18)
+                    ToolIcon(tool: item.tool).frame(width: 18)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.name).lineLimit(1).truncationMode(.middle)
                         if let note = item.note {
@@ -26,7 +24,7 @@ struct ModelTableView: View {
             }
             .width(min: 200, ideal: 320)
 
-            TableColumn("Source", value: \.sourceName) { Text($0.sourceName).foregroundStyle(.secondary) }
+            TableColumn("Source", value: \.tool.name) { Text($0.tool.name).foregroundStyle(.secondary) }
                 .width(min: 90, ideal: 110)
 
             TableColumn("Format", value: \.format.rawValue) { FormatBadge(format: $0.format) }

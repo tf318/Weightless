@@ -4,7 +4,7 @@ import Testing
 import WeightlessCore
 
 private func item(_ name: String, _ source: String = "ollama") -> ModelItem {
-    ModelItem(name: name, sourceID: source, sourceName: source, format: .gguf, sizeBytes: 100,
+    ModelItem(name: name, tool: Tool(id: source, name: source, symbolName: "folder", accent: .gray), format: .gguf, sizeBytes: 100,
               modified: nil, lastUsed: nil, primaryPath: URL(filePath: "/m/\(name)"), deletion: .paths([]))
 }
 
@@ -58,7 +58,7 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
         let store = makeStore(backend)
         await store.rescan()
         store.selection = [item("a", "ollama").id, item("b", "huggingface").id]
-        store.sourceFilter = "ollama"
+        store.toolFilter = "ollama"
         #expect(store.actionableSelection == [item("a", "ollama").id])
     }
 
@@ -98,10 +98,10 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
 @MainActor @Suite struct SidebarSelectionTests {
     @Test func choosingAllModelsClearsTheSourceFilter() async {
         let store = makeStore(FakeBackend([item("a", "ollama")]))
-        store.sidebarSelection = .source("ollama")
-        #expect(store.sourceFilter == "ollama")
+        store.sidebarSelection = .tool("ollama")
+        #expect(store.toolFilter == "ollama")
         store.sidebarSelection = .all
-        #expect(store.sourceFilter == nil)
+        #expect(store.toolFilter == nil)
         #expect(store.sidebarSelection == .all)
     }
 }

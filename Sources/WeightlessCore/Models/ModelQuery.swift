@@ -1,19 +1,19 @@
 import Foundation
 
-/// What the user is currently looking at: a search term and an optional source filter.
+/// What the user is looking at. That is a search term, plus optionally a single tool.
 public struct ModelQuery: Equatable, Sendable {
     public var searchText: String
-    public var sourceID: String?
+    public var toolID: Tool.ID?
 
-    public init(searchText: String = "", sourceID: String? = nil) {
+    public init(searchText: String = "", toolID: Tool.ID? = nil) {
         self.searchText = searchText
-        self.sourceID = sourceID
+        self.toolID = toolID
     }
 
     public func matches(_ item: ModelItem) -> Bool {
-        (sourceID == nil || item.sourceID == sourceID)
+        (toolID == nil || item.tool.id == toolID)
             && (searchText.isEmpty || item.name.localizedCaseInsensitiveContains(searchText)
-                || item.sourceName.localizedCaseInsensitiveContains(searchText))
+                || item.tool.name.localizedCaseInsensitiveContains(searchText))
     }
 
     public func apply(to items: [ModelItem]) -> [ModelItem] { items.filter(matches) }

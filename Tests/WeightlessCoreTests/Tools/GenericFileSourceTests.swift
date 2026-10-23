@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct GenericFileSourceTests {
     func source(_ root: URL, depth: Int? = nil) -> GenericFileSource {
-        GenericFileSource(id: "test", displayName: "Test", roots: [root], groupDepth: depth)
+        GenericFileSource(tool: testTool(), roots: [root], groupDepth: depth)
     }
 
     @Test func singleFilesAtRootAreSeparateItems() throws {
@@ -76,7 +76,7 @@ import Testing
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("keep/m.gguf"), bytes: 2 * MB)
         try writeFile(root.appendingPathComponent("skip/m.gguf"), bytes: 2 * MB)
-        let src = GenericFileSource(id: "c", displayName: "C", roots: [root],
+        let src = GenericFileSource(tool: testTool(isUserFolder: true), roots: [root],
                                     excluding: [root.appendingPathComponent("skip")])
         #expect(src.scan(minSize: Int64(MB)).map(\.name) == ["keep"])
     }
@@ -96,7 +96,7 @@ import Testing
         try writeFile(root.appendingPathComponent("pub/stray.gguf"), bytes: 2 * MB)
         try writeFile(root.appendingPathComponent("pub/ModelA/a.gguf"), bytes: 2 * MB)
         try writeFile(root.appendingPathComponent("pub/ModelB/b.gguf"), bytes: 2 * MB)
-        let src = GenericFileSource(id: "lmstudio", displayName: "LM", roots: [root], groupDepth: 2)
+        let src = GenericFileSource(tool: .lmStudio, roots: [root], groupDepth: 2)
         for _ in 0..<5 {
             let items = await Scanner.scan(sources: [src], minSize: Int64(MB))
             #expect(Set(items.map(\.name)) == ["stray", "ModelA", "ModelB"])
@@ -110,7 +110,7 @@ import Testing
         let game = root.appendingPathComponent("Game")
         try writeFile(game.appendingPathComponent("data.bin"), bytes: 2 * MB)
         try writeFile(game.appendingPathComponent("savegames/slot1.dat"), bytes: 5 * MB)
-        let items = GenericFileSource(id: "custom", displayName: "C", roots: [root]).scan(minSize: Int64(MB))
+        let items = GenericFileSource(tool: .userFolders, roots: [root]).scan(minSize: Int64(MB))
         #expect(items.count == 1)
         #expect(items.first?.deletion == .paths([game.appendingPathComponent("data.bin").canonical]))
         #expect((items.first?.sizeBytes ?? 0) < Int64(3 * MB))
@@ -122,7 +122,7 @@ import Testing
         try writeFile(sub.appendingPathComponent("a.gguf"), bytes: 2 * MB)
         try writeFile(sub.appendingPathComponent("b.gguf"), bytes: 2 * MB)
         try writeFile(sub.appendingPathComponent("notes/photos.jpg"), bytes: 20 * MB)
-        let custom = SourceRegistry.customSource(folders: [root, sub], excluding: [])
+        let custom = ToolCatalog.userFolders([root, sub], excluding: [])
         let items = await Scanner.scan(sources: [custom], minSize: Int64(MB))
         #expect(Set(items.map(\.name)) == ["a", "b"])
         for item in items {
@@ -136,7 +136,7 @@ import Testing
         let lms = root.appendingPathComponent("lm-studio")
         try writeFile(lms.appendingPathComponent("extra.gguf"), bytes: 2 * MB)
         try writeFile(lms.appendingPathComponent("models/m.gguf"), bytes: 10)
-        let src = GenericFileSource(id: "custom", displayName: "C", roots: [root],
+        let src = GenericFileSource(tool: .userFolders, roots: [root],
                                     excluding: [lms.appendingPathComponent("models")])
         let items = src.scan(minSize: Int64(MB))
         #expect(items.map(\.deletion) == [.paths([lms.appendingPathComponent("extra.gguf").canonical])])
@@ -147,7 +147,7 @@ import Testing
         try writeFile(real.appendingPathComponent("m.gguf"), bytes: 2 * MB)
         let link = try makeTempDir().appendingPathComponent("models")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
-        let src = SourceRegistry.customSource(folders: [link], excluding: [])
+        let src = ToolCatalog.userFolders([link], excluding: [])
         #expect(src.scan(minSize: Int64(MB)).map(\.name) == ["m"])
     }
 }

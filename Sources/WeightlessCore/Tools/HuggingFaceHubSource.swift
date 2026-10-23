@@ -3,11 +3,17 @@ import Foundation
 /// The shared Hugging Face hub cache (`models--org--name/{blobs,snapshots}`),
 /// used by MLX, vLLM, transformers and newer llama.cpp.
 public struct HuggingFaceHubSource: ModelSource {
-    public let id = "huggingface"
-    public let displayName = "Hugging Face"
+    public let tool = Tool.huggingFace
     public let roots: [URL]
 
     public init(root: URL) { roots = [root.resolvedRoot] }
+
+    /// `$HF_HUB_CACHE`, else `$HF_HOME/hub`, else `~/.cache/huggingface/hub`.
+    public static func defaultRoot(in env: ToolEnvironment) -> URL {
+        env.folder(fromVariable: "HF_HUB_CACHE")
+            ?? env.folder(fromVariable: "HF_HOME")?.appending(path: "hub")
+            ?? env.path(".cache/huggingface/hub")
+    }
 
     public func scan(minSize: Int64) -> [ModelItem] {
         roots.flatMap { root in
@@ -27,7 +33,7 @@ public struct HuggingFaceHubSource: ModelSource {
         let lock = root.appendingPathComponent(".locks").appendingPathComponent(dirName).canonical
         let paths = FileManager.default.fileExists(atPath: lock.path) ? [repo, lock] : [repo]
         return ModelItem(
-            name: name, sourceID: id, sourceName: displayName,
+            name: name, tool: tool,
             format: ModelFileKind.format(fileNames: snapshotFileNames(repo), modelName: name),
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
             primaryPath: repo, deletion: .paths(paths))
@@ -38,4 +44,9 @@ public struct HuggingFaceHubSource: ModelSource {
         let e = FileManager.default.enumerator(atPath: snaps.path)
         return (e?.allObjects as? [String] ?? []).map { ($0 as NSString).lastPathComponent }
     }
+}
+
+extension Tool {
+    public static let huggingFace = Tool(id: "huggingface", name: "Hugging Face",
+                                         symbolName: "face.smiling", accent: .yellow)
 }

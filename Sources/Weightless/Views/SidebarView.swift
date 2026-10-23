@@ -11,9 +11,9 @@ struct SidebarView: View {
                     count: store.items.count, bytes: store.totalBytes)
             }
             Section("Sources") {
-                ForEach(store.sources) { s in
-                    row(item: .source(s.id), name: s.name, symbol: SourceStyle.symbol(for: s.id),
-                        tint: SourceStyle.tint(for: s.id), count: s.count, bytes: s.bytes)
+                ForEach(store.tools) { s in
+                    row(item: .tool(s.id), name: s.tool.name, symbol: s.tool.symbolName,
+                        tint: s.tool.color, count: s.count, bytes: s.bytes)
                 }
             }
         }

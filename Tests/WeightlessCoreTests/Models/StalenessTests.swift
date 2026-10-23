@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct StalenessTests {
     func item(lastUsed: Date?) -> ModelItem {
-        ModelItem(name: "m", sourceID: "s", sourceName: "S", format: .gguf, sizeBytes: 1, modified: nil,
+        ModelItem(name: "m", tool: testTool(), format: .gguf, sizeBytes: 1, modified: nil,
                   lastUsed: lastUsed, primaryPath: URL(filePath: "/m"), deletion: .paths([]))
     }
 

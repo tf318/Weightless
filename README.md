@@ -1,6 +1,6 @@
 # Weightless
 
-This page is for Mac users who run large language models (LLMs, the AI models behind chat apps) on their own computer. It explains what Weightless does and how to install it. A later section, for developers, shows how the code is organised.
+Weightless is a free Mac app that finds the AI model files you have downloaded and deletes the ones you no longer use. It is for anyone who runs large language models (LLMs, the AI models behind chat apps) on their own Mac. This README explains what the app does and how to install it. If you want to build or change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) instead.
 
 ## What it does
 
@@ -22,7 +22,7 @@ Weightless supports macOS 14 (Sonoma) and later, on Macs with Apple silicon (the
 1. Download `Weightless.zip` from the [latest release](../../releases/latest).
 2. Double-click the zip file to unzip it.
 3. Drag **Weightless.app** to your Applications folder.
-4. Open the app. The first time, macOS warns that it can't check the developer. Click **Done**, open **System Settings**, then **Privacy & Security**. Scroll down and click **Open Anyway**. You only do this once.
+4. Open the app. The first time, macOS warns that it can't check the developer. Click **Done**, then open **Privacy & Security** in **System Settings**. Scroll down and click **Open Anyway**. You only do this once.
 
 macOS shows that warning because Apple has not notarised the app. Notarising means Apple scans and approves an app, and it needs a paid developer account. If you prefer Terminal, this command clears the warning instead.
 
@@ -55,43 +55,9 @@ The `~` sign means your home folder. To scan anywhere else, choose **File ▸ Ad
 | ⌘F | Search |
 | ⌘, | Open Settings |
 
-## Build from source
+## Report a problem
 
-You need Xcode 16 or later, or the Swift 6 toolchain. These commands fetch the code, run the checks and build the app.
-
-```sh
-git clone https://github.com/tf318/Weightless.git && cd Weightless
-swift test
-scripts/build-app.sh
-open dist/Weightless.app
-```
-
-## How the code is organised
-
-The code has two parts. `WeightlessCore` holds all the logic for finding models and deleting them. It has no screen code, so the checks in `Tests/` can run it against throwaway folders. `Weightless` is the app you see, written in SwiftUI (Apple's toolkit for building app screens). One object, `ModelStore`, holds everything the screens show.
-
-```
-Sources/
-  WeightlessCore/
-    ModelSource.swift          the shape every tool's finder must follow
-    GenericFileSource.swift    finds plain folders of model files (most tools)
-    HuggingFaceHubSource.swift
-    OllamaSource.swift         reads Ollama's store and tracks shared files
-    SourceRegistry.swift       lists where each tool keeps its models
-    Scanner.swift              runs every finder at once and removes duplicates
-    Deleter.swift              deletes models, with undo
-  Weightless/                  the app's screens
-```
-
-### Adding a new tool
-
-Most tools store model files in a plain folder. For those, add one line to `SourceRegistry.builtInSources`.
-
-```swift
-GenericFileSource(id: "mytool", displayName: "My Tool", roots: existing([h("Library/Application Support/MyTool/models")])),
-```
-
-Then give the tool an icon and colour in `SourceStyle.swift`. A tool with its own storage layout, as Ollama has, needs its own type that follows `ModelSource`. Pull requests are welcome.
+If Weightless misses a model or shows something wrong, [open an issue](../../issues). Say which app downloaded the model and where it is stored.
 
 ## Licence
 

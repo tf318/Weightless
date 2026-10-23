@@ -3,12 +3,16 @@ import Foundation
 /// Ollama's content-addressed store: `manifests/<registry>/<namespace>/<model>/<tag>` (JSON)
 /// referencing layers in `blobs/sha256-<hex>`. Blobs can be shared between models.
 public struct OllamaSource: ModelSource {
-    public let id = "ollama"
-    public let displayName = "Ollama"
+    public let tool = Tool.ollama
     public let roots: [URL]
     var root: URL { roots[0] }
 
     public init(root: URL) { roots = [root.resolvedRoot] }
+
+    /// `$OLLAMA_MODELS`, else `~/.ollama/models`.
+    public static func defaultRoot(in env: ToolEnvironment) -> URL {
+        env.folder(fromVariable: "OLLAMA_MODELS") ?? env.path(".ollama/models")
+    }
 
     public struct Manifest: Sendable {
         public let url: URL
@@ -77,11 +81,15 @@ public struct OllamaSource: ModelSource {
             let sharedBytes = DiskMeasurement.of(shared, seen: &seen).bytes
             guard own.bytes + sharedBytes >= minSize else { return nil }
             return ModelItem(
-                name: manifest.modelName, sourceID: id, sourceName: displayName, format: .ollama,
+                name: manifest.modelName, tool: tool, format: .ollama,
                 sizeBytes: own.bytes, modified: own.modified, lastUsed: own.lastUsed,
                 primaryPath: manifest.url,
                 deletion: .ollamaManifest(root: root, manifest: manifest.url, modelName: manifest.modelName),
                 note: sharedBytes > 0 ? "\(DiskSize.format(sharedBytes)) shared with other models" : nil)
         }
     }
+}
+
+extension Tool {
+    public static let ollama = Tool(id: "ollama", name: "Ollama", symbolName: "shippingbox", accent: .brown)
 }

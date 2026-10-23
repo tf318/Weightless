@@ -7,8 +7,7 @@ import Foundation
 /// folder — it holds nothing much besides weights and sidecars, contains no other model folder,
 /// root or excluded location. Otherwise each weight file is offered on its own.
 public struct GenericFileSource: ModelSource {
-    public let id: String
-    public let displayName: String
+    public let tool: Tool
     public let roots: [URL]
     /// When set, a model is the folder this many levels below the root (LM Studio: `publisher/model` = 2).
     let groupDepth: Int?
@@ -17,9 +16,8 @@ public struct GenericFileSource: ModelSource {
     /// Non-weight content tolerated inside a model folder (READMEs, tokenizers, configs).
     static let maxSidecarBytes: Int64 = 64 * 1024 * 1024
 
-    public init(id: String, displayName: String, roots: [URL], groupDepth: Int? = nil, excluding: [URL] = []) {
-        self.id = id
-        self.displayName = displayName
+    public init(tool: Tool, roots: [URL], groupDepth: Int? = nil, excluding: [URL] = []) {
+        self.tool = tool
         self.roots = roots.map(\.resolvedRoot)
         self.groupDepth = groupDepth
         self.excluding = excluding.map(\.resolvedRoot)
@@ -99,7 +97,7 @@ public struct GenericFileSource: ModelSource {
         let name = c.isFile ? c.url.deletingPathExtension().lastPathComponent : c.url.lastPathComponent
         let format = ModelFileKind.format(fileNames: c.files.map(\.lastPathComponent), modelName: name)
         return ModelItem(
-            name: name, sourceID: id, sourceName: displayName, format: format,
+            name: name, tool: tool, format: format,
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
             primaryPath: c.url, deletion: .paths([c.url]), note: ModelFileKind.note(for: format))
     }

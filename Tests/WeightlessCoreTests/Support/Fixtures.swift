@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import WeightlessCore
 
 func makeTempDir() throws -> URL {
     let url = FileManager.default.temporaryDirectory
@@ -41,4 +42,9 @@ func writeOllamaModel(_ root: URL, namespace: String = "library", model: String,
     try Data(#"{"schemaVersion":2,"config":{"digest":"sha256:\#(digestHex("cfg" + model + tag))"},"layers":[\#(layerJSON)]}"#.utf8)
         .write(to: manifest)
     return manifest
+}
+
+/// A stand-in tool for tests that don't care which tool found a model.
+func testTool(_ id: String = "test", isUserFolder: Bool = false) -> Tool {
+    Tool(id: id, name: id.capitalized, symbolName: "folder", accent: .gray, isUserFolder: isUserFolder)
 }

@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct ScannerTests {
     func sources(home: URL, env: [String: String] = [:]) -> [any ModelSource] {
-        SourceRegistry.builtInSources(home: home, env: env, launchctlEnv: { _ in nil })
+        ToolCatalog.builtInSources(in: ToolEnvironment(home: home, variables: env))
     }
 
     func makeHFModel(_ hub: URL, _ name: String, bytes: Int) throws {
@@ -15,7 +15,7 @@ import Testing
         let home = try makeTempDir()
         let hub = home.appendingPathComponent("custom/hf")
         try makeHFModel(hub, "a--b", bytes: MB)
-        let hf = sources(home: home, env: ["HF_HUB_CACHE": hub.path]).first { $0.id == "huggingface" }
+        let hf = sources(home: home, env: ["HF_HUB_CACHE": hub.path]).first { $0.tool.id == "huggingface" }
         #expect(hf?.roots == [hub.canonical])
     }
 
@@ -24,17 +24,17 @@ import Testing
         let hub = home.appendingPathComponent("hfhome/hub")
         try makeHFModel(hub, "a--b", bytes: MB)
         let hf = sources(home: home, env: ["HF_HOME": home.appendingPathComponent("hfhome").path])
-            .first { $0.id == "huggingface" }
+            .first { $0.tool.id == "huggingface" }
         #expect(hf?.roots == [hub.canonical])
     }
 
-    @Test func launchctlEnvUsedWhenProcessEnvMissing() throws {
+    @Test func variableLookupDecidesOllamaFolder() throws {
         let home = try makeTempDir()
         let models = home.appendingPathComponent("ext/ollama")
         try writeOllamaModel(models, model: "m", tag: "1", layers: ["a": MB])
-        let srcs = SourceRegistry.builtInSources(home: home, env: [:],
-                                                 launchctlEnv: { $0 == "OLLAMA_MODELS" ? models.path : nil })
-        #expect(srcs.first { $0.id == "ollama" }?.roots == [models.canonical])
+        let env = ToolEnvironment(home: home, variable: { $0 == "OLLAMA_MODELS" ? models.path : nil })
+        let srcs = ToolCatalog.builtInSources(in: env)
+        #expect(srcs.first { $0.tool.id == "ollama" }?.roots == [models.canonical])
     }
 
     @Test func lmStudioSettingsFolderIncluded() throws {
@@ -44,7 +44,7 @@ import Testing
         try writeFile(home.appendingPathComponent(".lmstudio/settings.json"), bytes: 0)
         try Data(#"{"downloadsFolder":"\#(custom.path)"}"#.utf8)
             .write(to: home.appendingPathComponent(".lmstudio/settings.json"))
-        let lms = sources(home: home).first { $0.id == "lmstudio" }
+        let lms = sources(home: home).first { $0.tool.id == "lmstudio" }
         #expect(lms?.roots.contains(custom.canonical) == true)
     }
 
@@ -56,17 +56,17 @@ import Testing
         let home = try makeTempDir()
         try makeHFModel(home.appendingPathComponent(".cache/huggingface/hub"), "org--m", bytes: 3 * MB)
         let builtIn = sources(home: home)
-        let custom = SourceRegistry.customSource(folders: [home.appendingPathComponent(".cache")],
+        let custom = ToolCatalog.userFolders([home.appendingPathComponent(".cache")],
                                                  excluding: builtIn.flatMap(\.roots))
         let items = await Scanner.scan(sources: builtIn + [custom], minSize: Int64(MB))
-        #expect(items.map(\.sourceID) == ["huggingface"])
+        #expect(items.map(\.tool) == [.huggingFace])
     }
 
     @Test func nestedCustomFoldersDeduped() async throws {
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("a/m/x.gguf"), bytes: 2 * MB)
-        let custom = SourceRegistry.customSource(
-            folders: [root, root.appendingPathComponent("a")], excluding: [])
+        let custom = ToolCatalog.userFolders(
+            [root, root.appendingPathComponent("a")], excluding: [])
         let items = await Scanner.scan(sources: [custom], minSize: Int64(MB))
         #expect(items.count == 1)
     }
@@ -75,7 +75,7 @@ import Testing
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("small.gguf"), bytes: 2 * MB)
         try writeFile(root.appendingPathComponent("big.gguf"), bytes: 4 * MB)
-        let items = await Scanner.scan(sources: [SourceRegistry.customSource(folders: [root], excluding: [])],
+        let items = await Scanner.scan(sources: [ToolCatalog.userFolders([root], excluding: [])],
                                        minSize: Int64(MB))
         #expect(items.map(\.name) == ["big", "small"])
     }

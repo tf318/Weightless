@@ -14,10 +14,10 @@ struct StoreServices: Sendable {
 
     static let live = StoreServices(
         scan: { folders, minSize in
-            let builtIn = SourceRegistry.builtInSources()
-            let custom = SourceRegistry.customSource(folders: folders, excluding: builtIn.flatMap(\.roots))
-            let sources = builtIn + [custom]
-            let locations = sources.flatMap { s in s.roots.map { ScannedLocation(name: s.displayName, url: $0) } }
+            let builtIn = ToolCatalog.builtInSources()
+            let userFolders = ToolCatalog.userFolders(folders, excluding: builtIn.flatMap(\.roots))
+            let sources = builtIn + [userFolders]
+            let locations = sources.flatMap { s in s.roots.map { ScannedLocation(name: s.tool.name, url: $0) } }
             return (await Scanner.scan(sources: sources, minSize: minSize), locations)
         },
         delete: { items, mode in Deleter.delete(items, mode: mode) },

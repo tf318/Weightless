@@ -32,8 +32,7 @@ public enum Deletion: Hashable, Sendable {
 public struct ModelItem: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
-    public let sourceID: String
-    public let sourceName: String
+    public let tool: Tool
     public let format: ModelFormat
     /// Bytes freed if this model is deleted.
     public let sizeBytes: Int64
@@ -45,13 +44,12 @@ public struct ModelItem: Identifiable, Hashable, Sendable {
     public let deletion: Deletion
     public let note: String?
 
-    public init(name: String, sourceID: String, sourceName: String, format: ModelFormat,
+    public init(name: String, tool: Tool, format: ModelFormat,
                 sizeBytes: Int64, modified: Date?, lastUsed: Date?, primaryPath: URL,
                 deletion: Deletion, note: String? = nil) {
-        self.id = "\(sourceID):\(primaryPath.path)"
+        self.id = "\(tool.id):\(primaryPath.path)"
         self.name = name
-        self.sourceID = sourceID
-        self.sourceName = sourceName
+        self.tool = tool
         self.format = format
         self.sizeBytes = sizeBytes
         self.modified = modified

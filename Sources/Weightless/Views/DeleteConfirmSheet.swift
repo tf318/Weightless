@@ -26,8 +26,7 @@ struct DeleteConfirmSheet: View {
             // Always show exactly what will be removed, with full paths.
             List(items) { item in
                 HStack {
-                    Image(systemName: SourceStyle.symbol(for: item.sourceID))
-                        .foregroundStyle(SourceStyle.tint(for: item.sourceID))
+                    ToolIcon(tool: item.tool)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.name).lineLimit(1).truncationMode(.middle)
                         Text(item.primaryPath.path(percentEncoded: false))

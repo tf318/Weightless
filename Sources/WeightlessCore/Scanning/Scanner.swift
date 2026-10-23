@@ -16,11 +16,11 @@ public enum Scanner {
             .sorted { $0.sizeBytes > $1.sizeBytes }
     }
 
-    /// When two items overlap on disk, keep the one from a dedicated source over "custom",
+    /// When two items overlap on disk, keep the known tool's item over a user folder's,
     /// otherwise the more specific (deeper) path.
     static func deduplicated(_ items: [ModelItem]) -> [ModelItem] {
         let ranked = items.sorted { a, b in
-            let (ac, bc) = (a.sourceID == "custom", b.sourceID == "custom")
+            let (ac, bc) = (a.tool.isUserFolder, b.tool.isUserFolder)
             if ac != bc { return !ac }
             return a.primaryPath.pathComponents.count > b.primaryPath.pathComponents.count
         }
