@@ -19,10 +19,10 @@ Weightless supports macOS 14 (Sonoma) and later, on Macs with Apple silicon (the
 
 ## Install
 
-1. Download `Weightless.zip` from the [latest release](../../releases/latest).
-2. Double-click the zip file to unzip it.
-3. Drag **Weightless.app** to your Applications folder.
-4. Open the app. The first time, macOS warns that it can't check the developer. Click **Done**, then open **Privacy & Security** in **System Settings**. Scroll down and click **Open Anyway**. You only do this once.
+1. Download `Weightless.dmg` from the [latest release](../../releases/latest).
+2. Double-click the file. A window opens with Weightless on the left and your Applications folder on the right.
+3. Drag Weightless onto Applications, then eject the disk image.
+4. Open Weightless from Applications. The first time, macOS warns that it can't check the developer. Click **Done**, then open **Privacy & Security** in **System Settings**. Scroll down and click **Open Anyway**. You only do this once.
 
 macOS shows that warning because Apple has not notarised the app. Notarising means Apple scans and approves an app, and it needs a paid developer account. If you prefer Terminal, this command clears the warning instead.
 

@@ -4,20 +4,21 @@ This guide is for developers who want to build Weightless from source or change 
 
 ## Build and test
 
-You need Xcode 16 or later, or the Swift 6 toolchain, on a Mac with Apple silicon. These commands run the checks, then build the app into `dist/`.
+You need Xcode 16 or later, or the Swift 6 toolchain, on a Mac with Apple silicon. These commands run the checks, then build the app into `dist/`. The last script packs the app into a disk image for sharing.
 
 ```sh
 git clone https://github.com/tf318/Weightless.git && cd Weightless
 swift test
 scripts/build-app.sh
 open dist/Weightless.app
+scripts/build-dmg.sh
 ```
 
 The checks never touch your real models. Each one works in a throwaway folder, so your home folder stays untouched.
 
 ## Releases
 
-Pushing a tag that starts with `v`, such as `v1.2.0`, starts the GitHub workflow in `.github/workflows/release.yml`. It builds the app and attaches `Weightless.zip` to a new release. The build stops if any check fails.
+Pushing a tag that starts with `v`, such as `v1.2.0`, starts the GitHub workflow in `.github/workflows/release.yml`. It builds the app and attaches `Weightless.dmg` to a new release. The build stops if any check fails.
 
 ## How the code is organised
 
