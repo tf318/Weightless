@@ -13,6 +13,7 @@ final class ModelStore {
     private(set) var scannedLocations: [ScannedLocation] = []
     private(set) var lastDeletion: [DeleteResult] = []
     private(set) var toast: String?
+    private(set) var volume = VolumeInfo.unknown
 
     var searchText = ""
     var toolFilter: Tool.ID?             // nil = all tools
@@ -57,6 +58,11 @@ final class ModelStore {
 
     var totalBytes: Int64 { items.reduce(0) { $0 + $1.sizeBytes } }
     var canUndo: Bool { !isBusy && lastDeletion.contains { !$0.trashed.isEmpty } }
+
+    /// The menu command's name. It follows Finder, which calls ⌘⌫ "Move to Trash".
+    var deleteCommandTitle: String {
+        settings.deleteMode == .trash ? "Move to Trash" : "Delete Permanently…"
+    }
 
     /// What to do when models are dragged onto the Dock's Trash. Like Finder, it acts at once
     /// when the deletion can be undone, and asks first when it can't.
@@ -146,6 +152,7 @@ final class ModelStore {
             items = found
             scannedLocations = locations
         } while rescanRequested
+        volume = services.volume()
         selection.formIntersection(items.map(\.id))
         if let filter = toolFilter, !items.contains(where: { $0.tool.id == filter }) { toolFilter = nil }
         isScanning = false
@@ -157,6 +164,7 @@ final class ModelStore {
         items.removeAll { succeeded.contains($0.id) }
         selection.subtract(succeeded)
         lastDeletion = results
+        volume = services.volume()
         let freed = results.filter { $0.error == nil }.reduce(Int64(0)) { $0 + $1.item.sizeBytes }
         if freed > 0 {
             showToast(mode == .trash ? "Moved \(DiskSize.format(freed)) to Trash" : "Freed \(DiskSize.format(freed))")

@@ -42,6 +42,7 @@ struct ContentView: View {
         .task { if !store.hasScanned { await store.rescan() } }
         .focusedSceneValue(\.modelActions, ModelActions(
             rescan: { Task { await store.rescan() } },
+            deleteTitle: store.deleteCommandTitle,
             deleteSelected: store.actionableSelection.isEmpty || store.isBusy ? nil : { requestDelete(store.actionableSelection) },
             addFolder: addFolder))
     }
@@ -59,7 +60,7 @@ struct ContentView: View {
             }
         } else {
             VStack(spacing: 0) {
-                StorageBarView(modelBytes: store.totalBytes, selectedBytes: store.actionableBytes)
+                StorageBarView(volume: store.volume, modelBytes: store.totalBytes, selectedBytes: store.actionableBytes)
                     .padding([.horizontal, .top], 16).padding(.bottom, 12)
                 if store.filteredItems.isEmpty {
                     ContentUnavailableView.search(text: store.searchText)
@@ -83,7 +84,7 @@ struct ContentView: View {
             Button(role: .destructive) {
                 requestDelete(store.actionableSelection)
             } label: {
-                Label(store.settings.deleteMode == .trash ? "Move to Trash…" : "Delete…", systemImage: "trash")
+                Label(store.deleteCommandTitle, systemImage: "trash")
             }
             .buttonStyle(.borderedProminent)
             .tint(.red)
@@ -176,6 +177,7 @@ struct PendingDeletion {
 /// Menu-bar commands routed to the active window.
 struct ModelActions {
     let rescan: () -> Void
+    let deleteTitle: String
     let deleteSelected: (() -> Void)?
     let addFolder: () -> Void
 }

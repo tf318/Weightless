@@ -15,8 +15,10 @@ struct SettingsView: View {
                 .pickerStyle(.radioGroup)
             }
             Section {
-                Stepper(value: $settings.minSizeMB, in: 10...10_000, step: 10) {
-                    LabeledContent("Hide files smaller than", value: "\(settings.minSizeMB) MB")
+                Picker("Hide models smaller than", selection: $settings.minSizeMB) {
+                    ForEach(AppSettings.minSizeChoices, id: \.self) { mb in
+                        Text(DiskSize.format(Int64(mb) * 1_000_000)).tag(mb)
+                    }
                 }
             } footer: {
                 Text("Rescan to apply.").font(.caption).foregroundStyle(.secondary)

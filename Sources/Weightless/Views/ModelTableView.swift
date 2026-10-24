@@ -53,7 +53,7 @@ struct ModelTableView: View {
                 Button("Reveal in Finder", systemImage: "folder") { reveal(ids) }
                 Button("Copy Path", systemImage: "doc.on.doc") { copyPaths(ids) }
                 Divider()
-                Button(store.settings.deleteMode == .trash ? "Move to Trash…" : "Delete Permanently…",
+                Button(store.deleteCommandTitle,
                        systemImage: "trash", role: .destructive) { onDelete(ids) }
             }
         } primaryAction: { ids in

@@ -11,6 +11,7 @@ struct StoreServices: Sendable {
     var scan: @Sendable (_ customFolders: [URL], _ minSize: Int64) async -> ([ModelItem], [ScannedLocation])
     var delete: @Sendable (_ items: [ModelItem], _ mode: DeleteMode) async -> [DeleteResult]
     var restore: @Sendable (_ results: [DeleteResult]) async -> [String]
+    var volume: @Sendable () -> VolumeInfo
 
     static let live = StoreServices(
         scan: { folders, minSize in
@@ -21,5 +22,6 @@ struct StoreServices: Sendable {
             return (await Scanner.scan(sources: sources, minSize: minSize), locations)
         },
         delete: { items, mode in Deleter.delete(items, mode: mode) },
-        restore: { results in Deleter.restore(results) })
+        restore: { results in Deleter.restore(results) },
+        volume: { VolumeInfo.current() })
 }

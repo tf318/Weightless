@@ -39,7 +39,8 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
     let services = StoreServices(
         scan: { _, _ in (await backend.scan(), []) },
         delete: { items, mode in await backend.delete(items, mode) },
-        restore: { _ in [] })
+        restore: { _ in [] },
+        volume: { VolumeInfo(name: "Work Disk", total: 1_000, free: 400) })
     return ModelStore(settings: AppSettings(defaults: defaults), services: services)
 }
 
@@ -117,5 +118,35 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
         let store = makeStore(FakeBackend([]))
         store.settings.deleteMode = .permanent
         #expect(store.trashDropAction() == .confirm(.permanent))
+    }
+}
+
+
+@MainActor @Suite struct PolishTests {
+    @Test func storageBarUsesTheDisksRealName() async {
+        let store = makeStore(FakeBackend([]))
+        await store.rescan()
+        #expect(store.volume.name == "Work Disk")
+    }
+
+    @Test func deleteCommandMatchesFinderWording() {
+        let store = makeStore(FakeBackend([]))
+        store.settings.deleteMode = .trash
+        #expect(store.deleteCommandTitle == "Move to Trash")
+        store.settings.deleteMode = .permanent
+        #expect(store.deleteCommandTitle == "Delete Permanently…")
+    }
+
+    @Test func minimumSizeOffersAShortListThatIncludesTheDefault() {
+        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        let settings = AppSettings(defaults: defaults)
+        #expect(AppSettings.minSizeChoices == [50, 100, 250, 500, 1_000, 2_000, 5_000])
+        #expect(AppSettings.minSizeChoices.contains(settings.minSizeMB))
+    }
+
+    @Test func savedMinimumSizeOutsideTheListSnapsToNearestChoice() {
+        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        defaults.set(730, forKey: "minSizeMB")
+        #expect(AppSettings(defaults: defaults).minSizeMB == 500)
     }
 }

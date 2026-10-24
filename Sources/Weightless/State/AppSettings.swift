@@ -14,8 +14,15 @@ final class AppSettings {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         customFolders = (defaults.stringArray(forKey: "customFolders") ?? []).map { URL(filePath: $0) }
-        minSizeMB = defaults.object(forKey: "minSizeMB") as? Int ?? 100
+        minSizeMB = Self.nearestChoice(to: defaults.object(forKey: "minSizeMB") as? Int ?? 100)
         deleteMode = DeleteMode(rawValue: defaults.string(forKey: "deleteMode") ?? "") ?? .trash
+    }
+
+    /// The sizes offered in Settings, in megabytes.
+    static let minSizeChoices = [50, 100, 250, 500, 1_000, 2_000, 5_000]
+
+    static func nearestChoice(to megabytes: Int) -> Int {
+        minSizeChoices.min { abs($0 - megabytes) < abs($1 - megabytes) } ?? 100
     }
 
     func addCustomFolder(_ url: URL) {

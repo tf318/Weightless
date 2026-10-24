@@ -12,6 +12,13 @@ struct WeightlessApp: App {
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1240, height: 760)   // room for the sidebar plus every column at its ideal width
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Weightless") { showAboutPanel() }
+            }
+            CommandGroup(replacing: .help) {
+                Button("Weightless Help") { NSWorkspace.shared.open(Self.projectURL) }
+                Button("Report a Problem…") { NSWorkspace.shared.open(Self.projectURL.appending(path: "issues")) }
+            }
             CommandGroup(after: .newItem) {
                 Button("Add Folder…") { actions?.addFolder() }
                     .keyboardShortcut("o")
@@ -21,7 +28,7 @@ struct WeightlessApp: App {
                 Button("Rescan") { actions?.rescan() }
                     .keyboardShortcut("r")
                     .disabled(actions == nil)
-                Button("Delete Selected…") { actions?.deleteSelected?() }
+                Button(actions?.deleteTitle ?? "Move to Trash") { actions?.deleteSelected?() }
                     .keyboardShortcut(.delete, modifiers: .command)
                     .disabled(actions?.deleteSelected == nil)
             }
@@ -30,5 +37,22 @@ struct WeightlessApp: App {
         Settings {
             SettingsView(settings: store.settings, scannedLocations: store.scannedLocations)
         }
+    }
+
+    static let projectURL = URL(string: "https://github.com/tf318/Weightless")!
+
+    /// The standard About panel, plus a link to the project.
+    private func showAboutPanel() {
+        let credits = NSMutableAttributedString(
+            string: "Free and open source under the MIT licence.\n",
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
+        credits.append(NSAttributedString(
+            string: "github.com/tf318/Weightless",
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .link: Self.projectURL]))
+        let centred = NSMutableParagraphStyle()
+        centred.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: centred, range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+        NSApp.activate()
     }
 }
