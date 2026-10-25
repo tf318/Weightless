@@ -4,7 +4,7 @@ This guide is for developers who want to build Weightless from source or change 
 
 ## Build and test
 
-You need Xcode 16 or later, or the Swift 6 toolchain, on a Mac with Apple silicon. These commands run the checks, then build the app into `dist/`. The last script packs the app into a disk image for sharing.
+You need Xcode 16 or later, or the Swift 6 toolchain, on a Mac with Apple silicon. These commands run the checks, then build the app into `dist/`. The last script packs the app into a disk image for sharing. The first time, macOS may ask you to let Terminal control Finder, which lays out the disk image window.
 
 ```sh
 git clone https://github.com/tf318/Weightless.git && cd Weightless
@@ -15,6 +15,10 @@ scripts/build-dmg.sh
 ```
 
 The checks never touch your real models. Each one works in a throwaway folder, so your home folder stays untouched.
+
+## The app icon
+
+`scripts/make-icon.swift` draws the feather icon in code. If you change the drawing, run `scripts/make-icon.sh` to rebuild `Resources/AppIcon.icns`, the file that holds every icon size macOS needs. Apple's licence forbids SF Symbols in app icons, so the feather is drawn by hand.
 
 ## Releases
 

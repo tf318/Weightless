@@ -2,6 +2,11 @@
 
 Weightless is a free Mac app that finds the AI model files you have downloaded and deletes the ones you no longer use. It is for anyone who runs large language models (LLMs, the AI models behind chat apps) on their own Mac. This README explains what the app does and how to install it. If you want to build or change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) instead.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/weightless-dark.png">
+  <img alt="The Weightless window. A table lists each model with its size, under a bar showing how much of the disk models use." src="docs/screenshots/weightless-light.png">
+</picture>
+
 ## What it does
 
 Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over months, old models pile up in hidden folders. Weightless finds these files and lists each model with its size. You pick the ones you no longer need, and it moves them to the Trash.

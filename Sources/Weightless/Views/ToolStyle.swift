@@ -8,7 +8,7 @@ extension Tool {
         switch accent {
         case .indigo: .indigo
         case .brown: .brown
-        case .yellow: .yellow
+        case .orange: .orange
         case .green: .green
         case .teal: .teal
         case .purple: .purple

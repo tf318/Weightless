@@ -48,5 +48,5 @@ public struct HuggingFaceHubSource: ModelSource {
 
 extension Tool {
     public static let huggingFace = Tool(id: "huggingface", name: "Hugging Face",
-                                         symbolName: "face.smiling", accent: .yellow)
+                                         symbolName: "face.smiling", accent: .orange)
 }

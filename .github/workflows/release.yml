@@ -21,9 +21,7 @@ jobs:
         run: scripts/build-app.sh "${GITHUB_REF_NAME#v}"
 
       - name: Build disk image
-        run: |
-          brew install create-dmg
-          scripts/build-dmg.sh
+        run: scripts/build-dmg.sh
 
       - uses: actions/upload-artifact@v4
         with:
