@@ -59,6 +59,11 @@ final class ModelStore {
     var totalBytes: Int64 { items.reduce(0) { $0 + $1.sizeBytes } }
     var canUndo: Bool { !isBusy && lastDeletion.contains { !$0.trashed.isEmpty } }
 
+    /// The names of the given models, one per line, in the order the table shows them.
+    func names(of ids: Set<ModelItem.ID>) -> String {
+        filteredItems.filter { ids.contains($0.id) }.map(\.name).joined(separator: "\n")
+    }
+
     /// The menu command's name. It follows Finder, which calls ⌘⌫ "Move to Trash".
     var deleteCommandTitle: String {
         settings.deleteMode == .trash ? "Move to Trash" : "Delete Permanently…"

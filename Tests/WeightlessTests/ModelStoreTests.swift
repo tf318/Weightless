@@ -150,3 +150,12 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
         #expect(AppSettings(defaults: defaults).minSizeMB == 500)
     }
 }
+
+@MainActor @Suite struct CopyNameTests {
+    @Test func copiesNamesInTableOrderOnePerLine() async {
+        let store = makeStore(FakeBackend([item("b"), item("a")]))
+        await store.rescan()
+        store.sortOrder = [KeyPathComparator(\ModelItem.name)]
+        #expect(store.names(of: [item("a").id, item("b").id]) == "a\nb")
+    }
+}

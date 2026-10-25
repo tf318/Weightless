@@ -51,6 +51,7 @@ struct ModelTableView: View {
         .contextMenu(forSelectionType: ModelItem.ID.self) { ids in
             if !ids.isEmpty {
                 Button("Reveal in Finder", systemImage: "folder") { reveal(ids) }
+                Button("Copy Name", systemImage: "textformat") { copy(store.names(of: ids)) }
                 Button("Copy Path", systemImage: "doc.on.doc") { copyPaths(ids) }
                 Divider()
                 Button(store.deleteCommandTitle,
@@ -76,8 +77,12 @@ struct ModelTableView: View {
     }
 
     private func copyPaths(_ ids: Set<ModelItem.ID>) {
+        copy(urls(ids).map(\.path).joined(separator: "\n"))
+    }
+
+    private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(urls(ids).map(\.path).joined(separator: "\n"), forType: .string)
+        NSPasteboard.general.setString(text, forType: .string)
     }
 }
 
