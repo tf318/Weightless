@@ -51,6 +51,9 @@ struct ModelTableView: View {
         .contextMenu(forSelectionType: ModelItem.ID.self) { ids in
             if !ids.isEmpty {
                 Button("Reveal in Finder", systemImage: "folder") { reveal(ids) }
+                if let page = webPage(for: ids) {
+                    Button("Open on \(page.siteName)", systemImage: "safari") { NSWorkspace.shared.open(page.url) }
+                }
                 Button("Copy Name", systemImage: "textformat") { copy(store.names(of: ids)) }
                 Button("Copy Path", systemImage: "doc.on.doc") { copyPaths(ids) }
                 Divider()
@@ -74,6 +77,12 @@ struct ModelTableView: View {
 
     private func reveal(_ ids: Set<ModelItem.ID>) {
         NSWorkspace.shared.activateFileViewerSelecting(urls(ids))
+    }
+
+    /// The web page of a single selected model, when its tool has one.
+    private func webPage(for ids: Set<ModelItem.ID>) -> WebPage? {
+        guard ids.count == 1 else { return nil }
+        return store.items.first { ids.contains($0.id) }?.webPage
     }
 
     private func copyPaths(_ ids: Set<ModelItem.ID>) {

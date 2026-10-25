@@ -36,7 +36,7 @@ public struct HuggingFaceHubSource: ModelSource {
             name: name, tool: tool,
             format: ModelFileKind.format(fileNames: snapshotFileNames(repo), modelName: name),
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
-            primaryPath: repo, deletion: .paths(paths))
+            primaryPath: repo, deletion: .paths(paths), webPage: .huggingFace(name))
     }
 
     private func snapshotFileNames(_ repo: URL) -> [String] {

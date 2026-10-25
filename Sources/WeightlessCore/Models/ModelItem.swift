@@ -28,6 +28,21 @@ public enum Deletion: Hashable, Sendable {
     case ollamaManifest(root: URL, manifest: URL, modelName: String)
 }
 
+/// A model's page on the web, such as its Hugging Face page, where you can read what it does.
+public struct WebPage: Hashable, Sendable {
+    public let siteName: String
+    public let url: URL
+
+    public init(siteName: String, url: URL) {
+        self.siteName = siteName
+        self.url = url
+    }
+
+    static func huggingFace(_ repo: String) -> WebPage? {
+        URL(string: "https://huggingface.co/\(repo)").map { WebPage(siteName: "Hugging Face", url: $0) }
+    }
+}
+
 /// One logical model as the user thinks of it (not one file).
 public struct ModelItem: Identifiable, Hashable, Sendable {
     public let id: String
@@ -43,10 +58,11 @@ public struct ModelItem: Identifiable, Hashable, Sendable {
     public let primaryPath: URL
     public let deletion: Deletion
     public let note: String?
+    public let webPage: WebPage?
 
     public init(name: String, tool: Tool, format: ModelFormat,
                 sizeBytes: Int64, modified: Date?, lastUsed: Date?, primaryPath: URL,
-                deletion: Deletion, note: String? = nil) {
+                deletion: Deletion, note: String? = nil, webPage: WebPage? = nil) {
         self.id = "\(tool.id):\(primaryPath.path)"
         self.name = name
         self.tool = tool
@@ -57,6 +73,7 @@ public struct ModelItem: Identifiable, Hashable, Sendable {
         self.primaryPath = primaryPath
         self.deletion = deletion
         self.note = note
+        self.webPage = webPage
     }
 }
 

@@ -46,3 +46,13 @@ import Testing
         #expect(item.deletion == .paths([root.appendingPathComponent("models--a--b").canonical, lock.canonical]))
     }
 }
+
+@Suite struct HuggingFaceWebPageTests {
+    @Test func repoLinksToItsHuggingFacePage() throws {
+        let root = try makeTempDir()
+        try writeFile(root.appendingPathComponent("models--mlx-community--Qwen3-8B-4bit/blobs/x"), bytes: 2 * MB)
+        let item = try #require(HuggingFaceHubSource(root: root).scan(minSize: 0).first)
+        #expect(item.webPage == WebPage(siteName: "Hugging Face",
+                                        url: URL(string: "https://huggingface.co/mlx-community/Qwen3-8B-4bit")!))
+    }
+}

@@ -151,3 +151,11 @@ import Testing
         #expect(src.scan(minSize: Int64(MB)).map(\.name) == ["m"])
     }
 }
+
+@Suite struct GenericWebPageTests {
+    @Test func plainFilesHaveNoWebPage() throws {
+        let root = try makeTempDir()
+        try writeFile(root.appendingPathComponent("m.gguf"), bytes: 2 * MB)
+        #expect(GenericFileSource(tool: testTool(), roots: [root]).scan(minSize: 0).first?.webPage == nil)
+    }
+}

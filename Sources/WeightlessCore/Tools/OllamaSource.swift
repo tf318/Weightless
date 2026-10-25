@@ -18,6 +18,7 @@ public struct OllamaSource: ModelSource {
         public let url: URL
         public let modelName: String
         public let digests: [String]
+        public let webPage: WebPage?
     }
 
     private struct ManifestJSON: Decodable {
@@ -47,7 +48,8 @@ public struct OllamaSource: ModelSource {
                   let json = try? JSONDecoder().decode(ManifestJSON.self, from: data) else { return nil }
             let digests = ([json.config].compactMap { $0 } + json.layers).map(\.digest)
             guard digests.allSatisfy(Self.isValidDigest) else { return nil }   // never trust paths from JSON
-            return Manifest(url: url.canonical, modelName: Self.displayName(rel), digests: digests)
+            return Manifest(url: url.canonical, modelName: Self.displayName(rel), digests: digests,
+                            webPage: Self.webPage(rel))
         }
     }
 
@@ -57,6 +59,19 @@ public struct OllamaSource: ModelSource {
         if c[1] != "library" { name = "\(c[1])/\(name)" }
         if c[0] != "registry.ollama.ai" { name = "\(c[0])/\(name)" }
         return name
+    }
+
+    /// `[registry, namespace, model, tag]` → the model's page. Ollama's own models live on
+    /// ollama.com. Models pulled with `ollama pull hf.co/…` come from Hugging Face.
+    static func webPage(_ c: [String]) -> WebPage? {
+        switch c[0] {
+        case "registry.ollama.ai":
+            return URL(string: "https://ollama.com/\(c[1])/\(c[2])").map { WebPage(siteName: "Ollama", url: $0) }
+        case "hf.co", "huggingface.co":
+            return .huggingFace("\(c[1])/\(c[2])")
+        default:
+            return nil
+        }
     }
 
     /// Blobs that become unreferenced once `deleting` manifests are gone. Computed from
@@ -85,7 +100,8 @@ public struct OllamaSource: ModelSource {
                 sizeBytes: own.bytes, modified: own.modified, lastUsed: own.lastUsed,
                 primaryPath: manifest.url,
                 deletion: .ollamaManifest(root: root, manifest: manifest.url, modelName: manifest.modelName),
-                note: sharedBytes > 0 ? "\(DiskSize.format(sharedBytes)) shared with other models" : nil)
+                note: sharedBytes > 0 ? "\(DiskSize.format(sharedBytes)) shared with other models" : nil,
+                webPage: manifest.webPage)
         }
     }
 }

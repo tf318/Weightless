@@ -58,3 +58,33 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: victim.path))
     }
 }
+
+@Suite struct OllamaWebPageTests {
+    func page(_ root: URL, _ name: String) throws -> WebPage? {
+        try #require(OllamaSource(root: root).scan(minSize: 0).first { $0.name == name }).webPage
+    }
+
+    @Test func libraryModelLinksToOllamaLibrary() throws {
+        let root = try makeTempDir()
+        try writeOllamaModel(root, model: "llama3", tag: "8b", layers: ["a": 10])
+        #expect(try page(root, "llama3:8b")?.url == URL(string: "https://ollama.com/library/llama3"))
+        #expect(try page(root, "llama3:8b")?.siteName == "Ollama")
+    }
+
+    @Test func userModelLinksToItsOwnersPage() throws {
+        let root = try makeTempDir()
+        try writeOllamaModel(root, namespace: "someone", model: "coder", tag: "latest", layers: ["a": 10])
+        #expect(try page(root, "someone/coder:latest")?.url == URL(string: "https://ollama.com/someone/coder"))
+    }
+
+    @Test func modelPulledFromHuggingFaceLinksThere() throws {
+        let root = try makeTempDir()
+        let manifest = root.appendingPathComponent("manifests/hf.co/bartowski/Phi-4-GGUF/Q4_K_M")
+        try FileManager.default.createDirectory(at: manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try writeFile(ollamaBlob(root, "p"), bytes: 10)
+        try Data(#"{"layers":[{"digest":"sha256:\#(digestHex("p"))"}]}"#.utf8).write(to: manifest)
+        let item = try #require(OllamaSource(root: root).scan(minSize: 0).first)
+        #expect(item.webPage == WebPage(siteName: "Hugging Face",
+                                        url: URL(string: "https://huggingface.co/bartowski/Phi-4-GGUF")!))
+    }
+}

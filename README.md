@@ -18,6 +18,7 @@ Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over 
 - Deleting moves files to the Trash. Press ⌘Z to put them back at once, or use Put Back in Finder later.
 - On macOS 26 and later, you can also drag models from the list onto the Trash in the Dock. ⌘Z undoes that too.
 - Ollama models often share files. Weightless removes a shared file only when no other model still uses it.
+- Right-click a model to copy its name, or to open its page on Hugging Face or Ollama and read what it does.
 - You can add your own folders, such as one on an external drive.
 
 Weightless supports macOS 14 (Sonoma) and later, on Macs with Apple silicon (the M1 chip or later).
