@@ -14,7 +14,7 @@ func fakeTrash() throws -> Deleter.Trasher {
 
 func pathItem(_ url: URL) -> ModelItem {
     ModelItem(name: url.lastPathComponent, tool: testTool(), format: .gguf,
-              sizeBytes: 1, modified: nil, lastUsed: nil, primaryPath: url, deletion: .paths([url]))
+              sizeBytes: 1, modified: nil, lastUsed: nil, primaryPath: url, deletion: .paths([url]), webPage: nil)
 }
 
 func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }

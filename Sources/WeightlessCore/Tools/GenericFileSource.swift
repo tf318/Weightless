@@ -99,6 +99,8 @@ public struct GenericFileSource: ModelSource {
         return ModelItem(
             name: name, tool: tool, format: format,
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
-            primaryPath: c.url, deletion: .paths([c.url]), note: ModelFileKind.note(for: format))
+            primaryPath: c.url, deletion: .paths([c.url]),
+            webPage: nil,   // a plain file's name doesn't point to any known page
+            note: ModelFileKind.note(for: format))
     }
 }

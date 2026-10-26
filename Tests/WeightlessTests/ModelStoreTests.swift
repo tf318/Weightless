@@ -5,7 +5,7 @@ import WeightlessCore
 
 private func item(_ name: String, _ source: String = "ollama") -> ModelItem {
     ModelItem(name: name, tool: Tool(id: source, name: source, symbolName: "folder", accent: .gray), format: .gguf, sizeBytes: 100,
-              modified: nil, lastUsed: nil, primaryPath: URL(filePath: "/m/\(name)"), deletion: .paths([]))
+              modified: nil, lastUsed: nil, primaryPath: URL(filePath: "/m/\(name)"), deletion: .paths([]), webPage: nil)
 }
 
 /// Records calls and lets a test hold a scan open until it chooses to finish it.

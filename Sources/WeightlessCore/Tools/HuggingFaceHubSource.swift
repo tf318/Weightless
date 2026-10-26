@@ -36,7 +36,12 @@ public struct HuggingFaceHubSource: ModelSource {
             name: name, tool: tool,
             format: ModelFileKind.format(fileNames: snapshotFileNames(repo), modelName: name),
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
-            primaryPath: repo, deletion: .paths(paths), webPage: .huggingFace(name))
+            primaryPath: repo, deletion: .paths(paths), webPage: Self.webPage(forRepo: name))
+    }
+
+    /// A repository's page, such as `huggingface.co/mlx-community/Qwen3-8B-4bit`.
+    public static func webPage(forRepo repo: String) -> WebPage? {
+        URL(string: "https://huggingface.co/\(repo)").map { WebPage(site: .huggingFace, url: $0) }
     }
 
     private func snapshotFileNames(_ repo: URL) -> [String] {

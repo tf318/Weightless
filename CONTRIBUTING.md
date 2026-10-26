@@ -55,5 +55,5 @@ public static let myTool = Tool(id: "mytool", name: "My Tool", symbolName: "cube
 (.myTool, [env.path("Library/Application Support/MyTool/models")]),
 ```
 
-That is the only file you need to change. A tool with its own storage layout, as Ollama has, needs its own type that follows `ModelSource`, in its own file in `Tools/`. Pull requests are welcome.
+That is the only file you need to change. A tool with its own storage layout, as Ollama has, needs its own type that follows `ModelSource`, in its own file in `Tools/`. Each `ModelItem` it builds must say how to delete the model and which web page describes it. Pass `webPage: nil` when there is none. Pull requests are welcome.
 

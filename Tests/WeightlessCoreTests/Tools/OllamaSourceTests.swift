@@ -68,7 +68,7 @@ import Testing
         let root = try makeTempDir()
         try writeOllamaModel(root, model: "llama3", tag: "8b", layers: ["a": 10])
         #expect(try page(root, "llama3:8b")?.url == URL(string: "https://ollama.com/library/llama3"))
-        #expect(try page(root, "llama3:8b")?.siteName == "Ollama")
+        #expect(try page(root, "llama3:8b")?.site == .ollama)
     }
 
     @Test func userModelLinksToItsOwnersPage() throws {
@@ -84,7 +84,7 @@ import Testing
         try writeFile(ollamaBlob(root, "p"), bytes: 10)
         try Data(#"{"layers":[{"digest":"sha256:\#(digestHex("p"))"}]}"#.utf8).write(to: manifest)
         let item = try #require(OllamaSource(root: root).scan(minSize: 0).first)
-        #expect(item.webPage == WebPage(siteName: "Hugging Face",
+        #expect(item.webPage == WebPage(site: .huggingFace,
                                         url: URL(string: "https://huggingface.co/bartowski/Phi-4-GGUF")!))
     }
 }

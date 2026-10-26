@@ -66,9 +66,9 @@ public struct OllamaSource: ModelSource {
     static func webPage(_ c: [String]) -> WebPage? {
         switch c[0] {
         case "registry.ollama.ai":
-            return URL(string: "https://ollama.com/\(c[1])/\(c[2])").map { WebPage(siteName: "Ollama", url: $0) }
+            return URL(string: "https://ollama.com/\(c[1])/\(c[2])").map { WebPage(site: .ollama, url: $0) }
         case "hf.co", "huggingface.co":
-            return .huggingFace("\(c[1])/\(c[2])")
+            return HuggingFaceHubSource.webPage(forRepo: "\(c[1])/\(c[2])")
         default:
             return nil
         }
@@ -100,8 +100,8 @@ public struct OllamaSource: ModelSource {
                 sizeBytes: own.bytes, modified: own.modified, lastUsed: own.lastUsed,
                 primaryPath: manifest.url,
                 deletion: .ollamaManifest(root: root, manifest: manifest.url, modelName: manifest.modelName),
-                note: sharedBytes > 0 ? "\(DiskSize.format(sharedBytes)) shared with other models" : nil,
-                webPage: manifest.webPage)
+                webPage: manifest.webPage,
+                note: sharedBytes > 0 ? "\(DiskSize.format(sharedBytes)) shared with other models" : nil)
         }
     }
 }
