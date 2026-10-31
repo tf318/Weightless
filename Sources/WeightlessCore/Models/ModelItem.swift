@@ -18,15 +18,6 @@ public enum ModelFormat: String, Sendable, CaseIterable {
     }
 }
 
-/// Exactly what deleting a model means. Carried by the item, so the deleter
-/// never needs to know which tool produced it.
-public enum Deletion: Hashable, Sendable {
-    /// Remove these files or directories.
-    case paths([URL])
-    /// Remove an Ollama manifest plus any blobs no other manifest still references.
-    case ollamaManifest(root: URL, manifest: URL, modelName: String)
-}
-
 /// A model's page on the web, where you can read what it does. `site` is the tool whose
 /// website hosts the page, so its name comes from the one place tools are described.
 public struct WebPage: Hashable, Sendable {
@@ -52,13 +43,12 @@ public struct ModelItem: Identifiable, Hashable, Sendable {
     public let lastUsed: Date?
     /// Path shown to the user and revealed in Finder.
     public let primaryPath: URL
-    public let deletion: Deletion
     public let note: String?
     public let webPage: WebPage?
 
     public init(name: String, tool: Tool, format: ModelFormat,
                 sizeBytes: Int64, modified: Date?, lastUsed: Date?, primaryPath: URL,
-                deletion: Deletion, webPage: WebPage?, note: String? = nil) {
+                webPage: WebPage?, note: String? = nil) {
         self.id = "\(tool.id):\(primaryPath.path)"
         self.name = name
         self.tool = tool
@@ -67,7 +57,6 @@ public struct ModelItem: Identifiable, Hashable, Sendable {
         self.modified = modified
         self.lastUsed = lastUsed
         self.primaryPath = primaryPath
-        self.deletion = deletion
         self.note = note
         self.webPage = webPage
     }

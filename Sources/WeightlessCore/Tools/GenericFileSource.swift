@@ -29,6 +29,11 @@ public struct GenericFileSource: ModelSource {
         }
     }
 
+    /// A model is exactly the file or folder shown in its row, so that is what goes.
+    public func filesToDelete(for items: [ModelItem]) -> [ModelItem.ID: [URL]] {
+        Dictionary(items.map { ($0.id, [$0.primaryPath]) }, uniquingKeysWith: { a, _ in a })
+    }
+
     /// A model to offer: either a single weight file or a folder of them.
     private struct Candidate {
         let url: URL
@@ -99,7 +104,7 @@ public struct GenericFileSource: ModelSource {
         return ModelItem(
             name: name, tool: tool, format: format,
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
-            primaryPath: c.url, deletion: .paths([c.url]),
+            primaryPath: c.url,
             webPage: nil,   // a plain file's name doesn't point to any known page
             note: ModelFileKind.note(for: format))
     }

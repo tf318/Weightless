@@ -105,6 +105,18 @@ public struct OllamaSource: ModelSource {
         return plan
     }
 
+    /// Each model's manifest, plus the files only it uses. A file shared only among the models
+    /// being deleted goes with the first one, and a file another model still needs stays.
+    public func filesToDelete(for items: [ModelItem]) -> [ModelItem.ID: [URL]] {
+        let manifests = items.map(\.primaryPath)
+        let blobs = blobsToRemove(byManifest: manifests)
+        return Dictionary(items.map { item in
+            let manifest = item.primaryPath
+            let own = FileManager.default.fileExists(atPath: manifest.path) ? [manifest] : []
+            return (item.id, own + (blobs[manifest] ?? []))
+        }, uniquingKeysWith: { a, _ in a })
+    }
+
     /// The weights' real format, read from the start of the model file.
     private func format(of manifest: Manifest) -> ModelFormat {
         manifest.modelDigest
@@ -125,7 +137,6 @@ public struct OllamaSource: ModelSource {
                 name: manifest.modelName, tool: tool, format: format(of: manifest),
                 sizeBytes: own.bytes, modified: own.modified, lastUsed: own.lastUsed,
                 primaryPath: manifest.url,
-                deletion: .ollamaManifest(root: root, manifest: manifest.url, modelName: manifest.modelName),
                 webPage: manifest.webPage,
                 note: sharedBytes > 0 ? "\(DiskSize.format(sharedBytes)) shared with other models" : nil)
         }

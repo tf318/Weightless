@@ -54,7 +54,7 @@ import Testing
         let source = OllamaSource(root: root)
         #expect(source.blobsToRemove(deleting: [manifest.canonical]).isEmpty)
         let items = source.scan(minSize: 0)
-        _ = Deleter.delete(items, mode: .permanent, trash: try fakeTrash())
+        _ = Deleter.delete(items, using: [source], mode: .permanent, trash: try fakeTrash())
         #expect(FileManager.default.fileExists(atPath: victim.path))
     }
 }

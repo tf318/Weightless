@@ -16,6 +16,12 @@ public enum ToolCatalog {
         return sources.filter { !existing($0.roots).isEmpty }
     }
 
+    /// Every finder: the known tools plus the user's own folders.
+    public static func allSources(userFolders folders: [URL], in env: ToolEnvironment = .live) -> [any ModelSource] {
+        let builtIn = builtInSources(in: env)
+        return builtIn + [userFolders(folders, excluding: builtIn.flatMap(\.roots))]
+    }
+
     /// Folders the user added. Folders that belong to a known tool are skipped, so nothing is listed twice.
     public static func userFolders(_ folders: [URL], excluding: [URL]) -> any ModelSource {
         GenericFileSource(tool: .userFolders, roots: existing(folders), excluding: excluding)

@@ -22,8 +22,9 @@ public struct DeleteResult: Sendable {
     }
 }
 
-/// Carries out each item's `Deletion`. Never touches anything an item didn't declare,
-/// except Ollama blobs that become unreferenced — recomputed from disk at delete time.
+/// Deletes models by asking the finder that found each one which files to remove.
+/// It knows nothing about any tool. It refuses a model no finder claims, and it never
+/// removes a file outside the claiming finder's folders.
 public enum Deleter {
     /// Moves a file to the Trash and returns where it went.
     public typealias Trasher = @Sendable (URL) throws -> URL
@@ -34,22 +35,14 @@ public enum Deleter {
         return (result as URL?) ?? url
     }
 
-    public static func delete(_ items: [ModelItem], mode: DeleteMode,
+    public static func delete(_ items: [ModelItem], using sources: [any ModelSource], mode: DeleteMode,
                               trash: Trasher = systemTrash) -> [DeleteResult] {
-        let ollamaBlobs = plannedOllamaBlobs(items)
+        let plan = plannedFiles(for: items, using: sources)
         return items.map { item in
-            switch item.deletion {
-            case .paths(let urls):
-                return remove(urls, item: item, mode: mode, trash: trash, missingIsError: true)
-            case let .ollamaManifest(_, manifest, _):
-                // Files are removed directly (not via `ollama rm`): that always acts on exactly the
-                // store we scanned, and keeps trashed models restorable.
-                guard FileManager.default.fileExists(atPath: manifest.path) else {
-                    return DeleteResult(item: item, error: "Already removed", trashed: [])
-                }
-                return remove([manifest] + (ollamaBlobs[item.id] ?? []), item: item, mode: mode,
-                              trash: trash, missingIsError: false)
+            guard let files = plan[item.id] else {
+                return DeleteResult(item: item, error: "No longer found where it was scanned", trashed: [])
             }
+            return remove(files, item: item, mode: mode, trash: trash)
         }
     }
 
@@ -68,25 +61,23 @@ public enum Deleter {
     }
 
 
-    /// For each Ollama item, the files to remove with it. Ollama's finder works this out,
-    /// since only it knows which files its models share.
-    static func plannedOllamaBlobs(_ items: [ModelItem]) -> [String: [URL]] {
-        var byRoot: [URL: [(id: ModelItem.ID, manifest: URL)]] = [:]
-        for item in items {
-            if case let .ollamaManifest(root, manifest, _) = item.deletion {
-                byRoot[root, default: []].append((item.id, manifest))
+    /// Each claimed model's files. A finder claims a model it found, inside one of its folders,
+    /// and may only name files inside those folders.
+    static func plannedFiles(for items: [ModelItem], using sources: [any ModelSource]) -> [ModelItem.ID: [URL]] {
+        var plan: [ModelItem.ID: [URL]] = [:]
+        for source in sources {
+            func isInside(_ url: URL) -> Bool { source.roots.contains { url.isWithin($0) } }
+            let claimed = items.filter { $0.tool == source.tool && isInside($0.primaryPath) }
+            guard !claimed.isEmpty else { continue }
+            for (id, files) in source.filesToDelete(for: claimed) {
+                plan[id] = files.filter(isInside)
             }
-        }
-        var plan: [String: [URL]] = [:]
-        for (root, entries) in byRoot {
-            let blobs = OllamaSource(root: root).blobsToRemove(byManifest: entries.map(\.manifest))
-            for entry in entries { plan[entry.id] = blobs[entry.manifest] ?? [] }
         }
         return plan
     }
 
     private static func remove(_ urls: [URL], item: ModelItem, mode: DeleteMode,
-                               trash: Trasher, missingIsError: Bool) -> DeleteResult {
+                               trash: Trasher) -> DeleteResult {
         var trashed: [TrashedFile] = []
         var errors: [String] = []
         var removedAny = false
@@ -101,7 +92,7 @@ public enum Deleter {
                 errors.append(error.localizedDescription)
             }
         }
-        if !removedAny && errors.isEmpty && missingIsError { errors.append("Already removed") }
+        if !removedAny && errors.isEmpty { errors.append("Already removed") }
         return DeleteResult(item: item, error: errors.isEmpty ? nil : errors.joined(separator: "; "),
                             trashed: trashed)
     }

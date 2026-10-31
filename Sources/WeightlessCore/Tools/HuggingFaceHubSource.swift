@@ -30,13 +30,21 @@ public struct HuggingFaceHubSource: ModelSource {
         guard m.bytes >= minSize else { return nil }
 
         let name = dirName.components(separatedBy: "--").dropFirst().joined(separator: "/")
-        let lock = root.appendingPathComponent(".locks").appendingPathComponent(dirName).canonical
-        let paths = FileManager.default.fileExists(atPath: lock.path) ? [repo, lock] : [repo]
         return ModelItem(
             name: name, tool: tool,
             format: ModelFileKind.format(fileNames: snapshotFileNames(repo), modelName: name),
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
-            primaryPath: repo, deletion: .paths(paths), webPage: Self.webPage(forRepo: name))
+            primaryPath: repo, webPage: Self.webPage(forRepo: name))
+    }
+
+    /// A repository's folder, plus its lock folder if one is left over.
+    public func filesToDelete(for items: [ModelItem]) -> [ModelItem.ID: [URL]] {
+        Dictionary(items.map { item in
+            let repo = item.primaryPath
+            let lock = repo.deletingLastPathComponent().appendingPathComponent(".locks")
+                .appendingPathComponent(repo.lastPathComponent).canonical
+            return (item.id, FileManager.default.fileExists(atPath: lock.path) ? [repo, lock] : [repo])
+        }, uniquingKeysWith: { a, _ in a })
     }
 
     /// A repository's page, such as `huggingface.co/mlx-community/Qwen3-8B-4bit`.

@@ -27,7 +27,7 @@ import Testing
         #expect(items.first?.name == "llama")
         #expect(items.first?.format == .safetensors)
         #expect((items.first?.sizeBytes ?? 0) >= Int64(4 * MB))
-        #expect(items.first?.deletion == .paths([dir]))
+        #expect(plannedFiles(source(root), items.first) == [dir])
         #expect(items.first?.lastUsed != nil)
     }
 
@@ -100,8 +100,8 @@ import Testing
         for _ in 0..<5 {
             let items = await Scanner.scan(sources: [src], minSize: Int64(MB))
             #expect(Set(items.map(\.name)) == ["stray", "ModelA", "ModelB"])
-            #expect(items.first { $0.name == "stray" }?.deletion
-                    == .paths([root.appendingPathComponent("pub/stray.gguf").canonical]))
+            #expect(plannedFiles(src, items.first { $0.name == "stray" })
+                    == [root.appendingPathComponent("pub/stray.gguf").canonical])
         }
     }
 
@@ -110,9 +110,10 @@ import Testing
         let game = root.appendingPathComponent("Game")
         try writeFile(game.appendingPathComponent("data.bin"), bytes: 2 * MB)
         try writeFile(game.appendingPathComponent("savegames/slot1.dat"), bytes: 5 * MB)
-        let items = GenericFileSource(tool: .userFolders, roots: [root]).scan(minSize: Int64(MB))
+        let src = GenericFileSource(tool: .userFolders, roots: [root])
+        let items = src.scan(minSize: Int64(MB))
         #expect(items.count == 1)
-        #expect(items.first?.deletion == .paths([game.appendingPathComponent("data.bin").canonical]))
+        #expect(plannedFiles(src, items.first) == [game.appendingPathComponent("data.bin").canonical])
         #expect((items.first?.sizeBytes ?? 0) < Int64(3 * MB))
     }
 
@@ -126,8 +127,7 @@ import Testing
         let items = await Scanner.scan(sources: [custom], minSize: Int64(MB))
         #expect(Set(items.map(\.name)) == ["a", "b"])
         for item in items {
-            guard case .paths(let urls) = item.deletion else { Issue.record("wrong deletion"); continue }
-            #expect(urls.allSatisfy { $0.pathExtension == "gguf" })
+            #expect(plannedFiles(custom, item)?.allSatisfy { $0.pathExtension == "gguf" } == true)
         }
     }
 
@@ -139,7 +139,8 @@ import Testing
         let src = GenericFileSource(tool: .userFolders, roots: [root],
                                     excluding: [lms.appendingPathComponent("models")])
         let items = src.scan(minSize: Int64(MB))
-        #expect(items.map(\.deletion) == [.paths([lms.appendingPathComponent("extra.gguf").canonical])])
+        #expect(items.count == 1)
+        #expect(plannedFiles(src, items.first) == [lms.appendingPathComponent("extra.gguf").canonical])
     }
 
     @Test func symlinkedRootIsScanned() throws {

@@ -5,7 +5,7 @@ import Testing
 @Suite struct StalenessTests {
     func item(lastUsed: Date?) -> ModelItem {
         ModelItem(name: "m", tool: testTool(), format: .gguf, sizeBytes: 1, modified: nil,
-                  lastUsed: lastUsed, primaryPath: URL(filePath: "/m"), deletion: .paths([]), webPage: nil)
+                  lastUsed: lastUsed, primaryPath: URL(filePath: "/m"), webPage: nil)
     }
 
     @Test func staleAfterNinetyDays() {

@@ -96,7 +96,7 @@ final class ModelStore {
         await enqueue {
             let doomed = self.items.filter { ids.contains($0.id) }
             guard !doomed.isEmpty else { return [] }
-            let results = await self.services.delete(doomed, mode)
+            let results = await self.services.delete(doomed, mode, self.settings.customFolders)
             self.applyDeletion(results, mode: mode)
             return results.compactMap { r in r.error.map { "\(r.item.name): \($0)" } }
         }

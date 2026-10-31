@@ -5,7 +5,7 @@ import Testing
 @Suite struct ModelQueryTests {
     func item(_ name: String, _ source: String) -> ModelItem {
         ModelItem(name: name, tool: testTool(source), format: .gguf, sizeBytes: 1,
-                  modified: nil, lastUsed: nil, primaryPath: URL(filePath: "/x/\(name)"), deletion: .paths([]), webPage: nil)
+                  modified: nil, lastUsed: nil, primaryPath: URL(filePath: "/x/\(name)"), webPage: nil)
     }
 
     @Test func filtersBySourceAndSearch() {

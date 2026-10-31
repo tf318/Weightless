@@ -48,3 +48,9 @@ func writeOllamaModel(_ root: URL, namespace: String = "library", model: String,
 func testTool(_ id: String = "test", isUserFolder: Bool = false) -> Tool {
     Tool(id: id, name: id.capitalized, symbolName: "folder", accent: .gray, isUserFolder: isUserFolder)
 }
+
+/// The files a finder plans to remove for one of its models.
+func plannedFiles(_ source: some ModelSource, _ item: ModelItem?) -> [URL]? {
+    guard let item else { return nil }
+    return source.filesToDelete(for: [item])[item.id]
+}

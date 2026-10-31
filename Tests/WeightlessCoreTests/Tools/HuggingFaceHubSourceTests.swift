@@ -16,13 +16,14 @@ import Testing
     @Test func oneItemPerRepo() throws {
         let root = try makeTempDir()
         try makeRepo(root, "models--Qwen--Qwen3-8B-GGUF", file: "q.gguf", bytes: 3 * MB)
-        let items = HuggingFaceHubSource(root: root).scan(minSize: Int64(MB))
+        let source = HuggingFaceHubSource(root: root)
+        let items = source.scan(minSize: Int64(MB))
         #expect(items.count == 1)
         #expect(items.first?.name == "Qwen/Qwen3-8B-GGUF")
         #expect(items.first?.format == .gguf)
         let size = items.first?.sizeBytes ?? 0
         #expect(size >= Int64(3 * MB) && size < Int64(3 * MB + 200_000))
-        #expect(items.first?.deletion == .paths([root.appendingPathComponent("models--Qwen--Qwen3-8B-GGUF").canonical]))
+        #expect(plannedFiles(source, items.first) == ([root.appendingPathComponent("models--Qwen--Qwen3-8B-GGUF").canonical]))
     }
 
     @Test func datasetsIgnored() throws {
@@ -42,8 +43,9 @@ import Testing
         try makeRepo(root, "models--a--b", file: "m.gguf", bytes: 2 * MB)
         let lock = root.appendingPathComponent(".locks/models--a--b")
         try FileManager.default.createDirectory(at: lock, withIntermediateDirectories: true)
-        let item = try #require(HuggingFaceHubSource(root: root).scan(minSize: Int64(MB)).first)
-        #expect(item.deletion == .paths([root.appendingPathComponent("models--a--b").canonical, lock.canonical]))
+        let source = HuggingFaceHubSource(root: root)
+        let item = try #require(source.scan(minSize: Int64(MB)).first)
+        #expect(plannedFiles(source, item) == ([root.appendingPathComponent("models--a--b").canonical, lock.canonical]))
     }
 }
 

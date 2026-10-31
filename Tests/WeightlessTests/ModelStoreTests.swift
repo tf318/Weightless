@@ -5,7 +5,7 @@ import WeightlessCore
 
 private func item(_ name: String, _ source: String = "ollama") -> ModelItem {
     ModelItem(name: name, tool: Tool(id: source, name: source, symbolName: "folder", accent: .gray), format: .gguf, sizeBytes: 100,
-              modified: nil, lastUsed: nil, primaryPath: URL(filePath: "/m/\(name)"), deletion: .paths([]), webPage: nil)
+              modified: nil, lastUsed: nil, primaryPath: URL(filePath: "/m/\(name)"), webPage: nil)
 }
 
 /// Records calls and lets a test hold a scan open until it chooses to finish it.
@@ -38,7 +38,7 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
     let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
     let services = StoreServices(
         scan: { _, _ in (await backend.scan(), []) },
-        delete: { items, mode in await backend.delete(items, mode) },
+        delete: { items, mode, _ in await backend.delete(items, mode) },
         restore: { _ in [] },
         volume: { VolumeInfo(name: "Work Disk", total: 1_000, free: 400) })
     return ModelStore(settings: AppSettings(defaults: defaults), services: services)
