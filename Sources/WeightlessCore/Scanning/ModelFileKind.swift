@@ -29,6 +29,18 @@ enum ModelFileKind {
         return .other
     }
 
+    /// The format a weight file's first four bytes reveal, if they match a known one.
+    static func format(ofFileHeader url: URL) -> ModelFormat? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let bytes = try? handle.read(upToCount: 4), bytes.count == 4 else { return nil }
+        switch String(decoding: bytes, as: UTF8.self) {
+        case "GGUF": return .gguf
+        case "lmgg", "fmgg", "tjgg": return .ggml   // the three GGML versions, stored backwards
+        default: return nil
+        }
+    }
+
     /// Extra context worth showing the user for a format, if any.
     static func note(for format: ModelFormat) -> String? {
         format == .ggml ? "Legacy GGML format. Current tools can’t load it." : nil

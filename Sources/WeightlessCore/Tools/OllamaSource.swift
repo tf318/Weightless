@@ -19,10 +19,15 @@ public struct OllamaSource: ModelSource {
         public let modelName: String
         public let digests: [String]
         public let webPage: WebPage?
+        /// The layer holding the weights themselves, when the manifest marks it.
+        public let modelDigest: String?
     }
 
     private struct ManifestJSON: Decodable {
-        struct Layer: Decodable { let digest: String }
+        struct Layer: Decodable {
+            let digest: String
+            let mediaType: String?
+        }
         let config: Layer?
         let layers: [Layer]
     }
@@ -48,8 +53,9 @@ public struct OllamaSource: ModelSource {
                   let json = try? JSONDecoder().decode(ManifestJSON.self, from: data) else { return nil }
             let digests = ([json.config].compactMap { $0 } + json.layers).map(\.digest)
             guard digests.allSatisfy(Self.isValidDigest) else { return nil }   // never trust paths from JSON
+            let model = json.layers.first { $0.mediaType == "application/vnd.ollama.image.model" }
             return Manifest(url: url.canonical, modelName: Self.displayName(rel), digests: digests,
-                            webPage: Self.webPage(rel))
+                            webPage: Self.webPage(rel), modelDigest: model?.digest)
         }
     }
 
@@ -85,6 +91,26 @@ public struct OllamaSource: ModelSource {
             .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
+    /// For each manifest being deleted, in order, the blobs nothing else will still use.
+    /// A blob shared only among the manifests being deleted goes with the first one that uses it.
+    public func blobsToRemove(byManifest doomed: [URL]) -> [URL: [URL]] {
+        let digestsByManifest = Dictionary(manifests().map { ($0.url, $0.digests) }, uniquingKeysWith: { a, _ in a })
+        var remaining = Set(blobsToRemove(deleting: Set(doomed)))
+        var plan: [URL: [URL]] = [:]
+        for manifest in doomed {
+            plan[manifest] = (digestsByManifest[manifest] ?? [])
+                .map { Self.blobPath(root: root, digest: $0) }
+                .filter { remaining.remove($0) != nil }
+        }
+        return plan
+    }
+
+    /// The weights' real format, read from the start of the model file.
+    private func format(of manifest: Manifest) -> ModelFormat {
+        manifest.modelDigest
+            .flatMap { ModelFileKind.format(ofFileHeader: Self.blobPath(root: root, digest: $0)) } ?? .other
+    }
+
     public func scan(minSize: Int64) -> [ModelItem] {
         let all = manifests()
         let useCount = all.flatMap(\.digests).reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }
@@ -96,7 +122,7 @@ public struct OllamaSource: ModelSource {
             let sharedBytes = DiskMeasurement.of(shared, seen: &seen).bytes
             guard own.bytes + sharedBytes >= minSize else { return nil }
             return ModelItem(
-                name: manifest.modelName, tool: tool, format: .ollama,
+                name: manifest.modelName, tool: tool, format: format(of: manifest),
                 sizeBytes: own.bytes, modified: own.modified, lastUsed: own.lastUsed,
                 primaryPath: manifest.url,
                 deletion: .ollamaManifest(root: root, manifest: manifest.url, modelName: manifest.modelName),

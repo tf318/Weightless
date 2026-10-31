@@ -68,27 +68,19 @@ public enum Deleter {
     }
 
 
-    /// For each Ollama item, the blobs that become unreferenced once every Ollama item in this
-    /// batch is gone. A blob shared only within the batch is assigned to the first item using it.
+    /// For each Ollama item, the files to remove with it. Ollama's finder works this out,
+    /// since only it knows which files its models share.
     static func plannedOllamaBlobs(_ items: [ModelItem]) -> [String: [URL]] {
-        var byRoot: [URL: [(item: ModelItem, manifest: URL)]] = [:]
+        var byRoot: [URL: [(id: ModelItem.ID, manifest: URL)]] = [:]
         for item in items {
             if case let .ollamaManifest(root, manifest, _) = item.deletion {
-                byRoot[root, default: []].append((item, manifest))
+                byRoot[root, default: []].append((item.id, manifest))
             }
         }
         var plan: [String: [URL]] = [:]
         for (root, entries) in byRoot {
-            let source = OllamaSource(root: root)
-            var remaining = Set(source.blobsToRemove(deleting: Set(entries.map(\.manifest))))
-            let digestsByManifest = Dictionary(source.manifests().map { ($0.url, $0.digests) },
-                                               uniquingKeysWith: { a, _ in a })
-            for entry in entries {
-                let mine = (digestsByManifest[entry.manifest] ?? [])
-                    .map { OllamaSource.blobPath(root: root, digest: $0) }
-                    .filter { remaining.remove($0) != nil }
-                plan[entry.item.id] = mine
-            }
+            let blobs = OllamaSource(root: root).blobsToRemove(byManifest: entries.map(\.manifest))
+            for entry in entries { plan[entry.id] = blobs[entry.manifest] ?? [] }
         }
         return plan
     }

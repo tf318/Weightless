@@ -20,7 +20,7 @@ import Testing
         for item in items {
             #expect(item.sizeBytes >= Int64(2 * MB) && item.sizeBytes < Int64(2 * MB + 200_000))
             #expect(item.note?.contains("shared") == true)
-            #expect(item.format == .ollama)
+            #expect(item.format == .other)   // these test manifests don't mark a model layer
         }
     }
 
@@ -86,5 +86,41 @@ import Testing
         let item = try #require(OllamaSource(root: root).scan(minSize: 0).first)
         #expect(item.webPage == WebPage(site: .huggingFace,
                                         url: URL(string: "https://huggingface.co/bartowski/Phi-4-GGUF")!))
+    }
+}
+
+@Suite struct OllamaDeletionPlanTests {
+    @Test func blobSharedOnlyWithinTheBatchGoesToTheFirstModel() throws {
+        let root = try makeTempDir()
+        let a = try writeOllamaModel(root, model: "a", tag: "1", layers: ["shared": 10, "ua": 10])
+        let b = try writeOllamaModel(root, model: "b", tag: "1", layers: ["shared": 10, "ub": 10])
+        let plan = OllamaSource(root: root).blobsToRemove(byManifest: [a.canonical, b.canonical])
+        #expect(Set(plan[a.canonical] ?? []) == [ollamaBlob(root, "shared").canonical, ollamaBlob(root, "ua").canonical])
+        #expect(plan[b.canonical] == [ollamaBlob(root, "ub").canonical])
+    }
+}
+
+@Suite struct OllamaFormatTests {
+    /// Writes a manifest whose model layer is marked as such, with the given file header.
+    func writeModel(_ root: URL, header: String) throws {
+        let blob = ollamaBlob(root, "weights")
+        try writeFile(blob, bytes: 0)
+        try (Data(header.utf8) + Data(repeating: 0, count: 64)).write(to: blob)
+        let manifest = root.appendingPathComponent("manifests/registry.ollama.ai/library/m/1")
+        try FileManager.default.createDirectory(at: manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(#"{"layers":[{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:\#(digestHex("weights"))"}]}"#.utf8)
+            .write(to: manifest)
+    }
+
+    @Test func formatComesFromTheModelFile() throws {
+        let root = try makeTempDir()
+        try writeModel(root, header: "GGUF")
+        #expect(OllamaSource(root: root).scan(minSize: 0).first?.format == .gguf)
+    }
+
+    @Test func unknownModelFileIsOther() throws {
+        let root = try makeTempDir()
+        try writeModel(root, header: "XXXX")
+        #expect(OllamaSource(root: root).scan(minSize: 0).first?.format == .other)
     }
 }
