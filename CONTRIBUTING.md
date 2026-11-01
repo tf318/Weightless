@@ -18,7 +18,7 @@ The checks never touch your real models. Each one works in a throwaway folder, s
 
 ## The app icon
 
-`scripts/make-icon.swift` draws the feather icon in code. If you change the drawing, run `scripts/make-icon.sh` to rebuild `Resources/AppIcon.icns`, the file that holds every icon size macOS needs. Apple's licence forbids SF Symbols in app icons, so the feather is drawn by hand.
+`scripts/make-icon.swift` draws the feather icon in code. If you change the drawing, run `scripts/make-icon.sh` to rebuild `Resources/AppIcon.icns`, the file that holds every icon size macOS needs. The app's small icons, such as the trash can, come from SF Symbols, Apple's free icon library. Its licence forbids using those symbols in an app icon, so the feather is drawn by hand. Keep it that way if you redesign the icon.
 
 ## Releases
 
