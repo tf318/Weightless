@@ -4,7 +4,7 @@ This guide is for developers who want to build Weightless from source or change 
 
 ## Build and test
 
-You need Xcode 16 or later, or the Swift 6 toolchain, on a Mac with Apple silicon. These commands run the checks, then build the app into `dist/`. The last script packs the app into a disk image for sharing. The first time, macOS may ask you to let Terminal control Finder, which lays out the disk image window.
+You need a Mac with Apple silicon and Xcode 16 or later. The Swift 6 toolchain alone also works. That is Apple's compiler and build tools without the Xcode app. These commands run the checks, then build the app into `dist/`. The last script packs the app into a disk image for sharing. The first time, macOS may ask you to let Terminal control Finder, which lays out the disk image window.
 
 ```sh
 git clone https://github.com/tf318/Weightless.git && cd Weightless
@@ -22,7 +22,7 @@ The checks never touch your real models. Each one works in a throwaway folder, s
 
 ## Releases
 
-Pushing a tag that starts with `v`, such as `v1.2.0`, starts the GitHub workflow in `.github/workflows/release.yml`. It builds the app and attaches `Weightless.dmg` to a new release. The build stops if any check fails.
+A Git tag marks one commit with a version name. Pushing a tag that starts with `v`, such as `v1.2.0`, starts the release workflow. That is a script GitHub runs on its own Macs, kept in `.github/workflows/release.yml`. It builds the app and attaches `Weightless.dmg` to a new release. The build stops if any check fails.
 
 ## How the code is organised
 
@@ -43,7 +43,7 @@ Sources/
     Views/       the window, sidebar, table and dialogs
 ```
 
-A `Tool` value holds everything about one tool, such as its name, icon and colour. Each tool's default folder sits beside the code that reads it. Ollama's lives in `OllamaSource.swift`, for example.
+A `Tool` value holds everything about one tool, such as its name and icon. Each tool's default folder sits beside the code that reads it. Ollama's lives in `OllamaSource.swift`, for example.
 
 ### Adding a new tool
 
@@ -55,5 +55,7 @@ public static let myTool = Tool(id: "mytool", name: "My Tool", symbolName: "cube
 (.myTool, [env.path("Library/Application Support/MyTool/models")]),
 ```
 
-That is the only file you need to change. A tool with its own storage layout, as Ollama has, needs its own type that follows `ModelSource`, in its own file in `Tools/`. It implements two duties. `scan` finds the tool's models, and each `ModelItem` it builds must state which web page describes it (pass `webPage: nil` when there is none). `filesToDelete` names the files to remove for each model. The deleter asks the finder that found each model, and it removes nothing outside that finder's folders. Pull requests are welcome.
+That is the only file you need to change. `symbolName` names an SF Symbol, and you can browse them all in Apple's free [SF Symbols app](https://developer.apple.com/sf-symbols/).
+
+A tool with its own storage layout, as Ollama has, needs its own type that follows `ModelSource`, in its own file in `Tools/`. It implements two duties. `scan` finds the tool's models, and each `ModelItem` it builds must state which web page describes it (pass `webPage: nil` when there is none). `filesToDelete` names the files to remove for each model. The deleter asks the finder that found each model, and it removes nothing outside that finder's folders. Pull requests are welcome.
 
