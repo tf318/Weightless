@@ -7,7 +7,7 @@ Weightless is a free Mac app that finds the AI model files you have downloaded a
   <img alt="The Weightless window. A table lists each model with its size, under a bar showing how much of the disk models use." src="docs/screenshots/weightless-light.png">
 </picture>
 
-## What it does
+## Features
 
 Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over months, old models pile up in hidden folders. Weightless finds these files and lists each model with its size. You pick the ones you no longer need, and it moves them to the Trash.
 
@@ -36,7 +36,7 @@ macOS shows that warning because Apple has not notarised the app. Notarising mea
 xattr -dr com.apple.quarantine /Applications/Weightless.app
 ```
 
-## Where it looks
+## Scanned folders
 
 | Tool | Folders |
 |---|---|

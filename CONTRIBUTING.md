@@ -24,7 +24,7 @@ The checks never touch your real models. Each one works in a throwaway folder, s
 
 A Git tag marks one commit with a version name. Pushing a tag that starts with `v`, such as `v1.2.0`, starts the release workflow. That is a script GitHub runs on its own Macs, kept in `.github/workflows/release.yml`. It builds the app and attaches `Weightless.dmg` to a new release. The build stops if any check fails.
 
-## How the code is organised
+## Code structure
 
 The code has two parts. `WeightlessCore` holds all the logic for finding models and deleting them. It has no screen code, so the checks in `Tests/` can run it against throwaway folders. `Weightless` is the app you see, written in SwiftUI (Apple's toolkit for building app screens). One object, `ModelStore`, holds everything the screens show.
 
