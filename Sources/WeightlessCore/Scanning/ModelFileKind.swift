@@ -43,6 +43,6 @@ enum ModelFileKind {
 
     /// Extra context worth showing the user for a format, if any.
     static func note(for format: ModelFormat) -> String? {
-        format == .ggml ? "Legacy GGML format. Current tools can’t load it." : nil
+        format == .ggml ? "GGML format, replaced by GGUF in 2023" : nil
     }
 }
