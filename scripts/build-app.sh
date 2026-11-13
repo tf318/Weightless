@@ -14,7 +14,19 @@ BIN="$(swift build -c release --arch arm64 --show-bin-path)/${APP_NAME}"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/${APP_NAME}"
-[ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+# Classic icon for macOS 14 and 15 (built by scripts/make-icon.sh).
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+
+# Live Liquid Glass icon for macOS 26, compiled from the Icon Composer document.
+ICON_NAME_KEY=""
+if xcrun actool --version >/dev/null 2>&1; then
+  xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" \
+    --platform macosx --target-device mac --minimum-deployment-target 14.0 \
+    --app-icon AppIcon --output-partial-info-plist "$(mktemp -d)/icon.plist" >/dev/null
+  ICON_NAME_KEY="<key>CFBundleIconName</key><string>AppIcon</string>"
+else
+  echo "Note: actool isn't ready, so the app gets only the classic icon. Run: xcodebuild -runFirstLaunch" >&2
+fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -26,6 +38,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
   <key>CFBundleExecutable</key><string>${APP_NAME}</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
+  ${ICON_NAME_KEY}
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>

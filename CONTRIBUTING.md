@@ -18,7 +18,11 @@ The checks never touch your real models. Each one works in a throwaway folder, s
 
 ## The app icon
 
-`scripts/make-icon.swift` draws the feather icon in code. If you change the drawing, run `scripts/make-icon.sh` to rebuild `Resources/AppIcon.icns`, the file that holds every icon size macOS needs. The app's small icons, such as the trash can, come from SF Symbols, Apple's free icon library. Its licence forbids using those symbols in an app icon, so the feather is drawn by hand. Keep it that way if you redesign the icon.
+The icon is an Icon Composer document, `Resources/AppIcon.icon`. Icon Composer is Apple's free icon app, included with Xcode 26. The document holds two flat layers drawn as SVG files, a stack of plates and one plate lifting away, over a gradient in Apple's indigo and blue. On macOS 26 the system renders the layers as Liquid Glass, Apple's translucent material, with light and depth.
+
+Open the document in Icon Composer to change it. Then run `scripts/make-icon.sh` to rebuild `Resources/AppIcon.icns`, the still version macOS 14 and 15 use. `scripts/build-app.sh` adds both to the app. The live glass version needs Xcode's asset tool, which you set up once with `xcodebuild -runFirstLaunch`.
+
+The app's small icons, such as the trash can, come from SF Symbols, Apple's free icon library. Its licence forbids using those symbols in an app icon, so the icon's shapes are drawn by hand.
 
 ## Releases
 
