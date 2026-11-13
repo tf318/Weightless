@@ -15,7 +15,7 @@ struct ModelTableView: View {
                     ToolIcon(tool: item.tool).frame(width: 18)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.name).lineLimit(1).truncationMode(.middle)
-                        if let note = item.note {
+                        ForEach(item.notes, id: \.self) { note in
                             Text(note).font(.caption).foregroundStyle(.secondary)
                         }
                     }

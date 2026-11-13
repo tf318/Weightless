@@ -16,6 +16,11 @@ public enum ModelFormat: String, Sendable, CaseIterable {
         case .other: "Other"
         }
     }
+
+    /// A fact worth knowing about the format itself, whichever tool's file it is.
+    public var note: String? {
+        self == .ggml ? "GGML format, replaced by GGUF in 2023" : nil
+    }
 }
 
 /// A model's page on the web, where you can read what it does. `site` is the tool whose
@@ -43,6 +48,7 @@ public struct ModelItem: Identifiable, Hashable, Sendable {
     public let lastUsed: Date?
     /// Path shown to the user and revealed in Finder.
     public let primaryPath: URL
+    /// A fact only the finder knows, such as how much of an Ollama model is shared.
     public let note: String?
     public let webPage: WebPage?
 
@@ -71,5 +77,12 @@ extension ModelItem {
     public func isStale(asOf now: Date = .now) -> Bool {
         guard let lastUsed else { return false }
         return now.timeIntervalSince(lastUsed) > Self.staleAfter
+    }
+}
+
+extension ModelItem {
+    /// Everything worth showing under the model's name: the finder's note, then the format's.
+    public var notes: [String] {
+        [note, format.note].compactMap { $0 }
     }
 }

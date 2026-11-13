@@ -105,7 +105,6 @@ public struct GenericFileSource: ModelSource {
             name: name, tool: tool, format: format,
             sizeBytes: m.bytes, modified: m.modified, lastUsed: m.lastUsed,
             primaryPath: c.url,
-            webPage: nil,   // a plain file's name doesn't point to any known page
-            note: ModelFileKind.note(for: format))
+            webPage: nil)   // a plain file's name doesn't point to any known page
     }
 }

@@ -86,7 +86,7 @@ import Testing
         try writeFile(root.appendingPathComponent("m-GGML/llama.ggmlv3.q4_0.bin"), bytes: 2 * MB)
         let item = source(root).scan(minSize: Int64(MB)).first
         #expect(item?.format == .ggml)
-        #expect(item?.note == "GGML format, replaced by GGUF in 2023")
+        #expect(item?.notes == ["GGML format, replaced by GGUF in 2023"])
     }
 }
 

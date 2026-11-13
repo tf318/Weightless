@@ -40,9 +40,4 @@ enum ModelFileKind {
         default: return nil
         }
     }
-
-    /// Extra context worth showing the user for a format, if any.
-    static func note(for format: ModelFormat) -> String? {
-        format == .ggml ? "GGML format, replaced by GGUF in 2023" : nil
-    }
 }
