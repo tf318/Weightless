@@ -1,10 +1,11 @@
 import Foundation
 
 /// An app that downloads models, such as LM Studio or Ollama, or the user's own folders.
-/// Everything the rest of the code needs to know about a tool lives in one value.
+/// This value says how the app shows the tool. Where the tool keeps its models lives with
+/// the tool's finder, in its own file.
 public struct Tool: Identifiable, Hashable, Sendable {
     /// A named colour. The app turns it into a real colour, so the core stays free of UI code.
-    public enum Accent: Sendable, CaseIterable {
+    public enum Accent: Sendable {
         case indigo, brown, orange, green, teal, purple, pink, gray
     }
 

@@ -1,31 +1,34 @@
 import Foundation
 
-/// Recognises model weight files and infers a model's format from its files.
+/// Recognises model weight files and works out a model's format from them.
 enum ModelFileKind {
-    static let extensions: Set<String> = [
-        "gguf", "safetensors", "bin", "pt", "pth", "ckpt", "npz",
-        "mlmodel", "mlmodelc", "mlpackage", "onnx",
+    /// Each weight-file extension and the format it suggests. Core ML bundles are folders
+    /// that count as one file.
+    private static let formats: [String: (format: ModelFormat, isBundle: Bool)] = [
+        "gguf": (.gguf, false), "safetensors": (.safetensors, false), "npz": (.mlx, false),
+        "onnx": (.onnx, false),
+        "bin": (.pytorch, false), "pt": (.pytorch, false), "pth": (.pytorch, false), "ckpt": (.pytorch, false),
+        "mlmodel": (.coreml, false), "mlmodelc": (.coreml, true), "mlpackage": (.coreml, true),
     ]
-    /// Bundle-like directories that count as a single model file.
-    static let packageExtensions: Set<String> = ["mlmodelc", "mlpackage"]
 
-    static func isModelFile(_ url: URL) -> Bool {
-        extensions.contains(url.pathExtension.lowercased())
-    }
+    static func isModelFile(_ url: URL) -> Bool { formats[url.pathExtension.lowercased()] != nil }
 
-    /// `fileNames` are the names of files inside the model; `modelName` is its folder/file name.
+    static func isBundle(_ url: URL) -> Bool { formats[url.pathExtension.lowercased()]?.isBundle == true }
+
+    /// The format of a model made of these files. `modelName` is its folder or file name,
+    /// which marks MLX conversions of safetensors models.
     static func format(fileNames: [String], modelName: String) -> ModelFormat {
-        let exts = Set(fileNames.map { ($0 as NSString).pathExtension.lowercased() })
-        let lowerName = modelName.lowercased()
-        if exts.contains("gguf") { return .gguf }
+        let found = Set(fileNames.compactMap { formats[($0 as NSString).pathExtension.lowercased()]?.format })
+        if found.contains(.gguf) { return .gguf }
         if fileNames.contains(where: { $0.lowercased().contains("ggml") && $0.lowercased().hasSuffix(".bin") }) {
             return .ggml
         }
-        if exts.contains("npz") || (exts.contains("safetensors") && lowerName.contains("mlx")) { return .mlx }
-        if exts.contains("safetensors") { return .safetensors }
-        if !exts.isDisjoint(with: ["mlmodel", "mlmodelc", "mlpackage"]) { return .coreml }
-        if exts.contains("onnx") { return .onnx }
-        if !exts.isDisjoint(with: ["bin", "pt", "pth", "ckpt"]) { return .pytorch }
+        if found.contains(.mlx) || (found.contains(.safetensors) && modelName.lowercased().contains("mlx")) {
+            return .mlx
+        }
+        for format in [ModelFormat.safetensors, .coreml, .onnx, .pytorch] where found.contains(format) {
+            return format
+        }
         return .other
     }
 

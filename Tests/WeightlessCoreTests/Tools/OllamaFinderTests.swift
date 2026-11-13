@@ -2,12 +2,12 @@ import Foundation
 import Testing
 @testable import WeightlessCore
 
-@Suite struct OllamaSourceTests {
+@Suite struct OllamaFinderTests {
     @Test func listsModelsWithTags() throws {
         let root = try makeTempDir()
         try writeOllamaModel(root, model: "llama3", tag: "8b", layers: ["aa": 2 * MB])
         try writeOllamaModel(root, namespace: "someone", model: "coder", tag: "latest", layers: ["bb": 2 * MB])
-        let names = Set(OllamaSource(root: root).scan(minSize: Int64(MB)).map(\.name))
+        let names = Set(OllamaFinder(root: root).scan().map(\.name))
         #expect(names == ["llama3:8b", "someone/coder:latest"])
     }
 
@@ -15,21 +15,22 @@ import Testing
         let root = try makeTempDir()
         try writeOllamaModel(root, model: "a", tag: "1", layers: ["shared": 3 * MB, "ua": 2 * MB])
         try writeOllamaModel(root, model: "b", tag: "1", layers: ["shared": 3 * MB, "ub": 2 * MB])
-        let items = OllamaSource(root: root).scan(minSize: Int64(MB))
+        let items = OllamaFinder(root: root).scan()
         #expect(items.count == 2)
         for item in items {
             #expect(item.sizeBytes >= Int64(2 * MB) && item.sizeBytes < Int64(2 * MB + 200_000))
-            #expect(item.note?.contains("shared") == true)
+            #expect(item.note == "\(DiskSize.format(DiskSize.allocatedSize(of: ollamaBlob(root, "shared")))) shared with other models")
             #expect(item.format == .other)   // these test manifests don't mark a model layer
         }
     }
 
-    @Test func blobsToRemoveKeepsSharedBlob() throws {
+    @Test func deletingOneModelKeepsTheLayerAnotherStillUses() throws {
         let root = try makeTempDir()
         let a = try writeOllamaModel(root, model: "a", tag: "1", layers: ["shared": MB, "ua": MB])
         try writeOllamaModel(root, model: "b", tag: "1", layers: ["shared": MB, "ub": MB])
-        let blobs = OllamaSource(root: root).blobsToRemove(deleting: [a.canonical])
-        #expect(blobs == [ollamaBlob(root, "ua").canonical])
+        let finder = OllamaFinder(root: root)
+        let item = finder.scan().first { $0.primaryPath == a.canonical }
+        #expect(Set(plannedFiles(finder, item) ?? []) == [a.canonical, ollamaBlob(root, "ua").canonical])
     }
 
     @Test func malformedManifestSkipped() throws {
@@ -38,7 +39,7 @@ import Testing
         let bad = root.appendingPathComponent("manifests/registry.ollama.ai/library/bad/1")
         try FileManager.default.createDirectory(at: bad.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("not json".utf8).write(to: bad)
-        #expect(OllamaSource(root: root).scan(minSize: Int64(MB)).map(\.name) == ["good:1"])
+        #expect(OllamaFinder(root: root).scan().map(\.name) == ["good:1"])
     }
 }
 
@@ -51,9 +52,8 @@ import Testing
         let manifest = root.appendingPathComponent("manifests/registry.ollama.ai/library/evil/1")
         try FileManager.default.createDirectory(at: manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(#"{"layers":[{"digest":"../../\#(victim.lastPathComponent)"}]}"#.utf8).write(to: manifest)
-        let source = OllamaSource(root: root)
-        #expect(source.blobsToRemove(deleting: [manifest.canonical]).isEmpty)
-        let items = source.scan(minSize: 0)
+        let source = OllamaFinder(root: root)
+        let items = source.scan()
         _ = Deleter.delete(items, using: [source], mode: .permanent, trash: try fakeTrash())
         #expect(FileManager.default.fileExists(atPath: victim.path))
     }
@@ -61,7 +61,7 @@ import Testing
 
 @Suite struct OllamaWebPageTests {
     func page(_ root: URL, _ name: String) throws -> WebPage? {
-        try #require(OllamaSource(root: root).scan(minSize: 0).first { $0.name == name }).webPage
+        try #require(OllamaFinder(root: root).scan().first { $0.name == name }).webPage
     }
 
     @Test func libraryModelLinksToOllamaLibrary() throws {
@@ -83,7 +83,7 @@ import Testing
         try FileManager.default.createDirectory(at: manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
         try writeFile(ollamaBlob(root, "p"), bytes: 10)
         try Data(#"{"layers":[{"digest":"sha256:\#(digestHex("p"))"}]}"#.utf8).write(to: manifest)
-        let item = try #require(OllamaSource(root: root).scan(minSize: 0).first)
+        let item = try #require(OllamaFinder(root: root).scan().first)
         #expect(item.webPage == WebPage(site: .huggingFace,
                                         url: URL(string: "https://huggingface.co/bartowski/Phi-4-GGUF")!))
     }
@@ -94,9 +94,12 @@ import Testing
         let root = try makeTempDir()
         let a = try writeOllamaModel(root, model: "a", tag: "1", layers: ["shared": 10, "ua": 10])
         let b = try writeOllamaModel(root, model: "b", tag: "1", layers: ["shared": 10, "ub": 10])
-        let plan = OllamaSource(root: root).blobsToRemove(byManifest: [a.canonical, b.canonical])
-        #expect(Set(plan[a.canonical] ?? []) == [ollamaBlob(root, "shared").canonical, ollamaBlob(root, "ua").canonical])
-        #expect(plan[b.canonical] == [ollamaBlob(root, "ub").canonical])
+        let finder = OllamaFinder(root: root)
+        let items = finder.scan().sorted { $0.name < $1.name }   // a:1 first
+        let plan = finder.filesToDelete(for: items)
+        #expect(Set(plan[items[0].id] ?? []) == [a.canonical, ollamaBlob(root, "shared").canonical,
+                                                ollamaBlob(root, "ua").canonical])
+        #expect(Set(plan[items[1].id] ?? []) == [b.canonical, ollamaBlob(root, "ub").canonical])
     }
 }
 
@@ -115,12 +118,12 @@ import Testing
     @Test func formatComesFromTheModelFile() throws {
         let root = try makeTempDir()
         try writeModel(root, header: "GGUF")
-        #expect(OllamaSource(root: root).scan(minSize: 0).first?.format == .gguf)
+        #expect(OllamaFinder(root: root).scan().first?.format == .gguf)
     }
 
     @Test func unknownModelFileIsOther() throws {
         let root = try makeTempDir()
         try writeModel(root, header: "XXXX")
-        #expect(OllamaSource(root: root).scan(minSize: 0).first?.format == .other)
+        #expect(OllamaFinder(root: root).scan().first?.format == .other)
     }
 }

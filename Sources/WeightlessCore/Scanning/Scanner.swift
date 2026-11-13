@@ -1,13 +1,11 @@
 import Foundation
 
-/// Runs all sources concurrently and merges their results into one de-duplicated list.
+/// Runs every finder at once and merges their results into one list without duplicates.
 public enum Scanner {
-    /// The size threshold is applied after de-duplication, so a small item can never hide
-    /// (or be hidden by) an overlapping one.
-    public static func scan(sources: [any ModelSource], minSize: Int64) async -> [ModelItem] {
+    public static func scan(finders: [any ModelFinder], minSize: Int64) async -> [ModelItem] {
         let all = await withTaskGroup(of: [ModelItem].self) { group in
-            for source in sources {
-                group.addTask { source.scan(minSize: 0) }
+            for finder in finders {
+                group.addTask { finder.scan() }
             }
             return await group.reduce(into: []) { $0 += $1 }
         }

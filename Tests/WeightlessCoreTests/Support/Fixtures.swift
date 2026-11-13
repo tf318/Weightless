@@ -50,7 +50,7 @@ func testTool(_ id: String = "test", isUserFolder: Bool = false) -> Tool {
 }
 
 /// The files a finder plans to remove for one of its models.
-func plannedFiles(_ source: some ModelSource, _ item: ModelItem?) -> [URL]? {
+func plannedFiles(_ source: some ModelFinder, _ item: ModelItem?) -> [URL]? {
     guard let item else { return nil }
     return source.filesToDelete(for: [item])[item.id]
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-public enum DeleteMode: String, Sendable, CaseIterable {
+public enum DeleteMode: String, Sendable {
     case trash, permanent
 }
 
@@ -26,7 +26,9 @@ public struct DeleteResult: Sendable {
 /// It knows nothing about any tool. It refuses a model no finder claims, and it never
 /// removes a file outside the claiming finder's folders.
 public enum Deleter {
-    /// Moves a file to the Trash and returns where it went.
+    /// Moves a file to the Trash and returns where it went. Passed in so tests never touch
+    /// your real Trash. Permanent deletes and restores need no stand-in, because tests only
+    /// ever run them on throwaway folders.
     public typealias Trasher = @Sendable (URL) throws -> URL
 
     public static let systemTrash: Trasher = { url in
@@ -35,9 +37,9 @@ public enum Deleter {
         return (result as URL?) ?? url
     }
 
-    public static func delete(_ items: [ModelItem], using sources: [any ModelSource], mode: DeleteMode,
+    public static func delete(_ items: [ModelItem], using finders: [any ModelFinder], mode: DeleteMode,
                               trash: Trasher = systemTrash) -> [DeleteResult] {
-        let plan = plannedFiles(for: items, using: sources)
+        let plan = plannedFiles(for: items, using: finders)
         return items.map { item in
             guard let files = plan[item.id] else {
                 return DeleteResult(item: item, error: "No longer found where it was scanned", trashed: [])
@@ -60,16 +62,15 @@ public enum Deleter {
         }
     }
 
-
     /// Each claimed model's files. A finder claims a model it found, inside one of its folders,
     /// and may only name files inside those folders.
-    static func plannedFiles(for items: [ModelItem], using sources: [any ModelSource]) -> [ModelItem.ID: [URL]] {
+    static func plannedFiles(for items: [ModelItem], using finders: [any ModelFinder]) -> [ModelItem.ID: [URL]] {
         var plan: [ModelItem.ID: [URL]] = [:]
-        for source in sources {
-            func isInside(_ url: URL) -> Bool { source.roots.contains { url.isWithin($0) } }
-            let claimed = items.filter { $0.tool == source.tool && isInside($0.primaryPath) }
+        for finder in finders {
+            func isInside(_ url: URL) -> Bool { finder.roots.contains { url.isWithin($0) } }
+            let claimed = items.filter { $0.tool == finder.tool && isInside($0.primaryPath) }
             guard !claimed.isEmpty else { continue }
-            for (id, files) in source.filesToDelete(for: claimed) {
+            for (id, files) in finder.filesToDelete(for: claimed) {
                 plan[id] = files.filter(isInside)
             }
         }

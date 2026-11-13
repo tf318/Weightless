@@ -1,12 +1,12 @@
 import Foundation
 
 /// Finds model files under folders and groups them into models.
-/// Covers most tools that store plain weight files (LM Studio, llama.cpp, Jan, GPT4All, user folders…).
+/// Serves every tool that keeps plain weight files in folders, plus your own folders.
 ///
 /// Safety rule: a folder is only offered for deletion as one model when it is clearly a model
 /// folder — it holds nothing much besides weights and sidecars, contains no other model folder,
 /// root or excluded location. Otherwise each weight file is offered on its own.
-public struct GenericFileSource: ModelSource {
+public struct PlainFolderFinder: ModelFinder {
     public let tool: Tool
     public let roots: [URL]
     /// When set, a model is the folder this many levels below the root (LM Studio: `publisher/model` = 2).
@@ -18,15 +18,13 @@ public struct GenericFileSource: ModelSource {
 
     public init(tool: Tool, roots: [URL], groupDepth: Int? = nil, excluding: [URL] = []) {
         self.tool = tool
-        self.roots = roots.map(\.resolvedRoot)
+        self.roots = existingFolders(roots)
         self.groupDepth = groupDepth
         self.excluding = excluding.map(\.resolvedRoot)
     }
 
-    public func scan(minSize: Int64) -> [ModelItem] {
-        roots.flatMap { root in
-            candidates(in: root).compactMap { makeItem($0, minSize: minSize) }
-        }
+    public func scan() -> [ModelItem] {
+        roots.flatMap { root in candidates(in: root).map(makeItem) }
     }
 
     /// A model is exactly the file or folder shown in its row, so that is what goes.
@@ -76,9 +74,9 @@ public struct GenericFileSource: ModelSource {
                 if v?.isDirectory == true { e.skipDescendants() }
                 continue
             }
-            let isPackage = ModelFileKind.packageExtensions.contains(url.pathExtension.lowercased())
-            if v?.isDirectory == true && !isPackage { continue }
-            if isPackage { e.skipDescendants() }
+            let isBundle = ModelFileKind.isBundle(url)
+            if v?.isDirectory == true && !isBundle { continue }
+            if isBundle { e.skipDescendants() }
             if ModelFileKind.isModelFile(url) { result.append(url) }
         }
         return result
@@ -96,9 +94,8 @@ public struct GenericFileSource: ModelSource {
         return parent == root ? file : parent
     }
 
-    private func makeItem(_ c: Candidate, minSize: Int64) -> ModelItem? {
+    private func makeItem(_ c: Candidate) -> ModelItem {
         let m = DiskMeasurement.of(c.url)
-        guard m.bytes >= minSize else { return nil }
         let name = c.isFile ? c.url.deletingPathExtension().lastPathComponent : c.url.lastPathComponent
         let format = ModelFileKind.format(fileNames: c.files.map(\.lastPathComponent), modelName: name)
         return ModelItem(

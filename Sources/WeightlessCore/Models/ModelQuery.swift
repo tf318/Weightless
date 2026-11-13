@@ -10,7 +10,7 @@ public struct ModelQuery: Equatable, Sendable {
         self.toolID = toolID
     }
 
-    public func matches(_ item: ModelItem) -> Bool {
+    func matches(_ item: ModelItem) -> Bool {
         (toolID == nil || item.tool.id == toolID)
             && (searchText.isEmpty || item.name.localizedCaseInsensitiveContains(searchText)
                 || item.tool.name.localizedCaseInsensitiveContains(searchText))

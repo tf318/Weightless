@@ -1,29 +1,29 @@
 import Foundation
 
-/// Size and dates for a file or directory, gathered in one walk.
-public struct DiskMeasurement: Sendable {
-    public var bytes: Int64 = 0
-    public var modified: Date?
-    public var lastUsed: Date?
+/// Size and dates for files or folders.
+struct DiskMeasurement: Sendable {
+    let bytes: Int64
+    let modified: Date?
+    let lastUsed: Date?
 
-    public static func of(_ urls: [URL], seen: inout Set<UInt64>) -> DiskMeasurement {
-        var m = DiskMeasurement()
-        for url in urls { m.add(url, seen: &seen) }
-        return m
+    /// Measures `urls`, counting each file once across calls that share `seen`.
+    static func of(_ urls: [URL], seen: inout Set<UInt64>) -> DiskMeasurement {
+        var bytes: Int64 = 0
+        var modified: Date?, lastUsed: Date?
+        for url in urls {
+            bytes += DiskSize.allocatedSize(of: url, seen: &seen)
+            for file in files(in: url) {
+                let v = try? file.resourceValues(forKeys: [.contentModificationDateKey, .contentAccessDateKey])
+                modified = latest(modified, v?.contentModificationDate)
+                lastUsed = latest(lastUsed, v?.contentAccessDate)
+            }
+        }
+        return DiskMeasurement(bytes: bytes, modified: modified, lastUsed: lastUsed)
     }
 
-    public static func of(_ url: URL) -> DiskMeasurement {
+    static func of(_ url: URL) -> DiskMeasurement {
         var seen = Set<UInt64>()
         return of([url], seen: &seen)
-    }
-
-    private mutating func add(_ url: URL, seen: inout Set<UInt64>) {
-        bytes += DiskSize.allocatedSize(of: url, seen: &seen)
-        for file in Self.files(in: url) {
-            let v = try? file.resourceValues(forKeys: [.contentModificationDateKey, .contentAccessDateKey])
-            modified = Self.latest(modified, v?.contentModificationDate)
-            lastUsed = Self.latest(lastUsed, v?.contentAccessDate)
-        }
     }
 
     private static func files(in url: URL) -> [URL] {

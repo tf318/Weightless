@@ -15,13 +15,13 @@ struct StoreServices: Sendable {
 
     static let live = StoreServices(
         scan: { folders, minSize in
-            let sources = ToolCatalog.allSources(userFolders: folders)
+            let sources = ToolCatalog.allFinders(userFolders: folders)
             let locations = sources.flatMap { s in s.roots.map { ScannedLocation(name: s.tool.name, url: $0) } }
-            return (await Scanner.scan(sources: sources, minSize: minSize), locations)
+            return (await Scanner.scan(finders: sources, minSize: minSize), locations)
         },
         // The finders are looked up again at delete time, so each one vouches for its models now.
         delete: { items, mode, folders in
-            Deleter.delete(items, using: ToolCatalog.allSources(userFolders: folders), mode: mode)
+            Deleter.delete(items, using: ToolCatalog.allFinders(userFolders: folders), mode: mode)
         },
         restore: { results in Deleter.restore(results) },
         volume: { VolumeInfo.current() })

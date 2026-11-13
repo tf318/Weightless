@@ -11,7 +11,7 @@ public enum DiskSize {
         return allocatedSize(of: url, seen: &seen)
     }
 
-    public static func allocatedSize(of url: URL, seen: inout Set<UInt64>) -> Int64 {
+    static func allocatedSize(of url: URL, seen: inout Set<UInt64>) -> Int64 {
         guard let values = try? url.resourceValues(forKeys: Set(keys)) else { return 0 }
         if values.isSymbolicLink == true { return 0 }
         if values.isRegularFile == true { return fileSize(url, values, &seen) }

@@ -2,16 +2,16 @@ import Foundation
 import Testing
 @testable import WeightlessCore
 
-@Suite struct GenericFileSourceTests {
-    func source(_ root: URL, depth: Int? = nil) -> GenericFileSource {
-        GenericFileSource(tool: testTool(), roots: [root], groupDepth: depth)
+@Suite struct PlainFolderFinderTests {
+    func source(_ root: URL, depth: Int? = nil) -> PlainFolderFinder {
+        PlainFolderFinder(tool: testTool(), roots: [root], groupDepth: depth)
     }
 
     @Test func singleFilesAtRootAreSeparateItems() throws {
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("a.gguf"), bytes: 2 * MB)
         try writeFile(root.appendingPathComponent("b.gguf"), bytes: 3 * MB)
-        let items = source(root).scan(minSize: Int64(MB))
+        let items = source(root).scan()
         #expect(Set(items.map(\.name)) == ["a", "b"])
         #expect(items.allSatisfy { $0.format == .gguf })
     }
@@ -22,7 +22,7 @@ import Testing
         try writeFile(dir.appendingPathComponent("part1.safetensors"), bytes: 2 * MB)
         try writeFile(dir.appendingPathComponent("part2.safetensors"), bytes: 2 * MB)
         try writeFile(dir.appendingPathComponent("config.json"), bytes: 10)
-        let items = source(root).scan(minSize: Int64(MB))
+        let items = source(root).scan()
         #expect(items.count == 1)
         #expect(items.first?.name == "llama")
         #expect(items.first?.format == .safetensors)
@@ -35,7 +35,7 @@ import Testing
         let root = try makeTempDir()
         let model = root.appendingPathComponent("pub/model-GGUF")
         try writeFile(model.appendingPathComponent("x.gguf"), bytes: 2 * MB)
-        let items = source(root, depth: 2).scan(minSize: Int64(MB))
+        let items = source(root, depth: 2).scan()
         #expect(items.count == 1)
         #expect(items.first?.name == "model-GGUF")
         #expect(items.first?.primaryPath == model)
@@ -46,19 +46,13 @@ import Testing
         let dir = root.appendingPathComponent("Qwen3-4B-mlx-4bit")
         try writeFile(dir.appendingPathComponent("model.safetensors"), bytes: 2 * MB)
         try writeFile(dir.appendingPathComponent("config.json"), bytes: 10)
-        #expect(source(root).scan(minSize: Int64(MB)).first?.format == .mlx)
-    }
-
-    @Test func belowMinSizeIgnored() throws {
-        let root = try makeTempDir()
-        try writeFile(root.appendingPathComponent("a.gguf"), bytes: MB)
-        #expect(source(root).scan(minSize: Int64(2 * MB)).isEmpty)
+        #expect(source(root).scan().first?.format == .mlx)
     }
 
     @Test func nonModelFilesIgnored() throws {
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("notes.txt"), bytes: 5 * MB)
-        #expect(source(root).scan(minSize: Int64(MB)).isEmpty)
+        #expect(source(root).scan().isEmpty)
     }
 
     @Test func unreadableDirSkipped() throws {
@@ -68,7 +62,7 @@ import Testing
         try writeFile(locked.appendingPathComponent("m.gguf"), bytes: 2 * MB)
         try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
-        let items = source(root).scan(minSize: Int64(MB))
+        let items = source(root).scan()
         #expect(items.map(\.name) == ["ok"])
     }
 
@@ -76,29 +70,29 @@ import Testing
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("keep/m.gguf"), bytes: 2 * MB)
         try writeFile(root.appendingPathComponent("skip/m.gguf"), bytes: 2 * MB)
-        let src = GenericFileSource(tool: testTool(isUserFolder: true), roots: [root],
+        let src = PlainFolderFinder(tool: testTool(isUserFolder: true), roots: [root],
                                     excluding: [root.appendingPathComponent("skip")])
-        #expect(src.scan(minSize: Int64(MB)).map(\.name) == ["keep"])
+        #expect(src.scan().map(\.name) == ["keep"])
     }
 
     @Test func legacyGGMLDetected() throws {
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("m-GGML/llama.ggmlv3.q4_0.bin"), bytes: 2 * MB)
-        let item = source(root).scan(minSize: Int64(MB)).first
+        let item = source(root).scan().first
         #expect(item?.format == .ggml)
         #expect(item?.notes == ["GGML format, replaced by GGUF in 2023"])
     }
 }
 
-@Suite struct GenericFileSourceSafetyTests {
+@Suite struct PlainFolderFinderSafetyTests {
     @Test func fileAtGroupDepthIsItsOwnItemDeterministically() async throws {
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("pub/stray.gguf"), bytes: 2 * MB)
         try writeFile(root.appendingPathComponent("pub/ModelA/a.gguf"), bytes: 2 * MB)
         try writeFile(root.appendingPathComponent("pub/ModelB/b.gguf"), bytes: 2 * MB)
-        let src = GenericFileSource(tool: .lmStudio, roots: [root], groupDepth: 2)
+        let src = PlainFolderFinder(tool: .lmStudio, roots: [root], groupDepth: 2)
         for _ in 0..<5 {
-            let items = await Scanner.scan(sources: [src], minSize: Int64(MB))
+            let items = await Scanner.scan(finders: [src], minSize: Int64(MB))
             #expect(Set(items.map(\.name)) == ["stray", "ModelA", "ModelB"])
             #expect(plannedFiles(src, items.first { $0.name == "stray" })
                     == [root.appendingPathComponent("pub/stray.gguf").canonical])
@@ -110,8 +104,8 @@ import Testing
         let game = root.appendingPathComponent("Game")
         try writeFile(game.appendingPathComponent("data.bin"), bytes: 2 * MB)
         try writeFile(game.appendingPathComponent("savegames/slot1.dat"), bytes: 5 * MB)
-        let src = GenericFileSource(tool: .userFolders, roots: [root])
-        let items = src.scan(minSize: Int64(MB))
+        let src = PlainFolderFinder(tool: .userFolders, roots: [root])
+        let items = src.scan()
         #expect(items.count == 1)
         #expect(plannedFiles(src, items.first) == [game.appendingPathComponent("data.bin").canonical])
         #expect((items.first?.sizeBytes ?? 0) < Int64(3 * MB))
@@ -123,8 +117,8 @@ import Testing
         try writeFile(sub.appendingPathComponent("a.gguf"), bytes: 2 * MB)
         try writeFile(sub.appendingPathComponent("b.gguf"), bytes: 2 * MB)
         try writeFile(sub.appendingPathComponent("notes/photos.jpg"), bytes: 20 * MB)
-        let custom = ToolCatalog.userFolders([root, sub], excluding: [])
-        let items = await Scanner.scan(sources: [custom], minSize: Int64(MB))
+        let custom = PlainFolderFinder.userFolders([root, sub], excluding: [])
+        let items = await Scanner.scan(finders: [custom], minSize: Int64(MB))
         #expect(Set(items.map(\.name)) == ["a", "b"])
         for item in items {
             #expect(plannedFiles(custom, item)?.allSatisfy { $0.pathExtension == "gguf" } == true)
@@ -136,9 +130,9 @@ import Testing
         let lms = root.appendingPathComponent("lm-studio")
         try writeFile(lms.appendingPathComponent("extra.gguf"), bytes: 2 * MB)
         try writeFile(lms.appendingPathComponent("models/m.gguf"), bytes: 10)
-        let src = GenericFileSource(tool: .userFolders, roots: [root],
+        let src = PlainFolderFinder(tool: .userFolders, roots: [root],
                                     excluding: [lms.appendingPathComponent("models")])
-        let items = src.scan(minSize: Int64(MB))
+        let items = src.scan()
         #expect(items.count == 1)
         #expect(plannedFiles(src, items.first) == [lms.appendingPathComponent("extra.gguf").canonical])
     }
@@ -148,8 +142,8 @@ import Testing
         try writeFile(real.appendingPathComponent("m.gguf"), bytes: 2 * MB)
         let link = try makeTempDir().appendingPathComponent("models")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
-        let src = ToolCatalog.userFolders([link], excluding: [])
-        #expect(src.scan(minSize: Int64(MB)).map(\.name) == ["m"])
+        let src = PlainFolderFinder.userFolders([link], excluding: [])
+        #expect(src.scan().map(\.name) == ["m"])
     }
 }
 
@@ -157,6 +151,6 @@ import Testing
     @Test func plainFilesHaveNoWebPage() throws {
         let root = try makeTempDir()
         try writeFile(root.appendingPathComponent("m.gguf"), bytes: 2 * MB)
-        #expect(GenericFileSource(tool: testTool(), roots: [root]).scan(minSize: 0).first?.webPage == nil)
+        #expect(PlainFolderFinder(tool: testTool(), roots: [root]).scan().first?.webPage == nil)
     }
 }

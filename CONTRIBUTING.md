@@ -34,8 +34,8 @@ Inside each part, files sit in folders by what they do. The tests in `Tests/` us
 Sources/
   WeightlessCore/
     Models/      ModelItem (one model found on disk) and ModelQuery (search and filter)
-    Scanning/    ModelSource (the shape every tool's finder follows), Scanner, disk sizes
-    Tools/       Tool, ToolCatalog, and one finder per storage layout
+    Scanning/    ModelFinder (the contract every tool's finder follows), Scanner, disk sizes
+    Tools/       one file per tool, the finders they use, and ToolCatalog (the list of tools)
     Deleting/    Deleter, which moves models to the Trash or deletes them, with undo
     Support/     small helpers for file paths
   Weightless/
@@ -43,19 +43,24 @@ Sources/
     Views/       the window, sidebar, table and dialogs
 ```
 
-A `Tool` value holds everything about one tool, such as its name and icon. Each tool's default folder sits beside the code that reads it. Ollama's lives in `OllamaSource.swift`, for example.
+Each tool has its own file in `Tools/`. The file defines the tool's `Tool` value, which holds its name and icon. It also says where the tool keeps its models, including folders older versions used. Shared code never mentions a tool by name.
 
 ### Adding a new tool
 
-Most tools store model files in a plain folder. For those, open `Tools/ToolCatalog.swift`. Add a `Tool` at the bottom, then add its folders to `plainFolderTools`.
+Most tools store model files in plain folders. For those, copy `Tools/Jan.swift` to a new file and change the tool's details and folders. Then add one line for it to `builtInFinders` in `Tools/ToolCatalog.swift`.
 
 ```swift
-public static let myTool = Tool(id: "mytool", name: "My Tool", symbolName: "cube", accent: .teal)
+extension Tool {
+    public static let myTool = Tool(id: "mytool", name: "My Tool", symbolName: "cube", accent: .teal)
+}
 
-(.myTool, [env.path("Library/Application Support/MyTool/models")]),
+extension PlainFolderFinder {
+    static func myTool(in env: ToolEnvironment) -> PlainFolderFinder {
+        PlainFolderFinder(tool: .myTool, roots: [env.path("Library/Application Support/MyTool/models")])
+    }
+}
 ```
 
-That is the only file you need to change. `symbolName` names an SF Symbol, and you can browse them all in Apple's free [SF Symbols app](https://developer.apple.com/sf-symbols/).
+`symbolName` names an SF Symbol, and you can browse them all in Apple's free [SF Symbols app](https://developer.apple.com/sf-symbols/). List every folder the tool has used, old and new. Folders that don't exist on a Mac are skipped.
 
-A tool with its own storage layout, as Ollama has, needs its own type that follows `ModelSource`, in its own file in `Tools/`. It implements two duties. `scan` finds the tool's models, and each `ModelItem` it builds must state which web page describes it (pass `webPage: nil` when there is none). `filesToDelete` names the files to remove for each model. The deleter asks the finder that found each model, and it removes nothing outside that finder's folders. Pull requests are welcome.
-
+A tool with its own storage layout, as Ollama has, needs its own finder type that follows `ModelFinder`. A finder has two duties. `scan` finds the tool's models, and each `ModelItem` it builds must state which web page describes it (pass `webPage: nil` when there is none). `filesToDelete` names the files to remove for each model. The deleter asks the finder that found each model, and it removes nothing outside that finder's folders. Pull requests are welcome.

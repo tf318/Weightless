@@ -17,11 +17,13 @@ public struct ToolEnvironment: Sendable {
 
     /// The real Mac. Apps opened from the Dock don't inherit shell variables, so this also
     /// reads variables set with `launchctl setenv`.
-    public static var live: ToolEnvironment {
-        ToolEnvironment(home: FileManager.default.homeDirectoryForCurrentUser, variable: { name in
-            ProcessInfo.processInfo.environment[name] ?? launchctlGetenv(name)
+    /// Each variable is looked up once per launch, since asking `launchctl` starts a process.
+    public static let live: ToolEnvironment = {
+        let cache = VariableCache()
+        return ToolEnvironment(home: FileManager.default.homeDirectoryForCurrentUser, variable: { name in
+            cache.value(for: name) { ProcessInfo.processInfo.environment[name] ?? launchctlGetenv(name) }
         })
-    }
+    }()
 
     /// A path inside the home folder.
     public func path(_ relative: String) -> URL {
@@ -46,5 +48,20 @@ public struct ToolEnvironment: Sendable {
         let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return out.isEmpty ? nil : out
+    }
+}
+
+/// Remembers variable lookups, safely across threads.
+private final class VariableCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String: String?] = [:]
+
+    func value(for name: String, lookUp: () -> String?) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached = values[name] { return cached }
+        let value = lookUp()
+        values[name] = value
+        return value
     }
 }
