@@ -1,16 +1,25 @@
 #!/usr/bin/env bash
-# Renders the app icon from scripts/make-icon.swift and builds Resources/AppIcon.icns,
-# which holds every size macOS needs, from 16 to 1024 pixels.
-# Usage: scripts/make-icon.sh
+# Builds Resources/AppIcon.icns, the classic icon file macOS 14 and 15 use, from the
+# Icon Composer document Resources/AppIcon.icon. Icon Composer's own renderer draws it,
+# so older systems show the same glass look as a still picture.
+# Needs Xcode 26 or later. Usage: scripts/make-icon.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+ICTOOL="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+[ -x "$ICTOOL" ] || { echo "Icon Composer not found. Install Xcode 26 or later." >&2; exit 1; }
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SET="$WORK/AppIcon.iconset"
-mkdir -p "$SET" Resources
+mkdir -p "$SET"
 
-swift scripts/make-icon.swift "$WORK/icon-1024.png"
+"$ICTOOL" Resources/AppIcon.icon --export-image --output-file "$WORK/icon-1024.png" \
+  --platform macOS --rendition Default --width 1024 --height 1024 --scale 1
+# Icon Composer fills the canvas edge to edge. Classic macOS icons sit on Apple's grid,
+# an 824-point tile centred on 1024, so shrink it and pad with transparent space.
+sips -z 824 824 "$WORK/icon-1024.png" --out "$WORK/tile.png" >/dev/null
+sips -p 1024 1024 "$WORK/tile.png" --out "$WORK/icon-1024.png" >/dev/null
 for size in 16 32 128 256 512; do
   sips -z $size $size "$WORK/icon-1024.png" --out "$SET/icon_${size}x${size}.png" >/dev/null
   double=$((size * 2))
