@@ -1,39 +1,54 @@
-// Draws the disk image window's background, an arrow from the app to Applications with a
-// short hint, at 1x and 2x. The slate blue is a mid-tone, so Finder's icon names stay
-// readable whether it draws them in black (light mode) or white (dark mode).
+// Draws the disk image window's background at 1x and 2x: the app's name and a short hint
+// in Apple's system font, over a soft light backdrop, with a fine arrow between the icons.
 // Usage: swift scripts/make-dmg-background.swift <output-folder>
 import AppKit
 import SwiftUI
 
+/// Apple's text colours from apple.com: near-black for titles, grey for secondary text.
+let titleColour = Color(red: 0.114, green: 0.114, blue: 0.122)       // #1D1D1F
+let secondaryColour = Color(red: 0.431, green: 0.431, blue: 0.451)   // #6E6E73
+
+/// A fine arrow with a rounded head.
 struct Arrow: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        path.move(to: CGPoint(x: rect.maxX - 16, y: rect.midY - 14))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX - 16, y: rect.midY + 14))
-        return path
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.midY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.midY))
+        p.move(to: CGPoint(x: r.maxX - 11, y: r.midY - 10))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.midY))
+        p.addLine(to: CGPoint(x: r.maxX - 11, y: r.midY + 10))
+        return p
     }
 }
 
-/// 540 by 360 points. The icons sit at (140, 170) and (400, 170), set in build-dmg.sh.
+/// 640 by 400 points. The icons sit at (170, 215) and (470, 215), set in build-dmg.sh.
 struct Background: View {
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.42, green: 0.50, blue: 0.64),
-                                    Color(red: 0.33, green: 0.41, blue: 0.54)],
+            LinearGradient(colors: [Color(white: 0.985), Color(red: 0.925, green: 0.933, blue: 0.950)],
                            startPoint: .top, endPoint: .bottom)
+            // A faint glow behind the icons draws the eye to them.
+            RadialGradient(colors: [.white.opacity(0.9), .white.opacity(0)], center: .center,
+                           startRadius: 0, endRadius: 260)
+                .frame(width: 640, height: 400).position(x: 320, y: 225)
+
+            VStack(spacing: 6) {
+                Text("Weightless")
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundStyle(titleColour)
+                Text("Drag Weightless to Applications to install")
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(secondaryColour)
+            }
+            .position(x: 320, y: 74)
+
             Arrow()
-                .stroke(.white.opacity(0.85), style: .init(lineWidth: 5, lineCap: .round, lineJoin: .round))
-                .frame(width: 96, height: 32)
-                .position(x: 270, y: 162)
-            Text("Drag Weightless to Applications to install it")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white.opacity(0.9))
-                .position(x: 270, y: 300)
+                .stroke(Color(red: 0.70, green: 0.71, blue: 0.75),
+                        style: .init(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                .frame(width: 84, height: 24)
+                .position(x: 320, y: 207)
         }
-        .frame(width: 540, height: 360)
+        .frame(width: 640, height: 400)
     }
 }
 

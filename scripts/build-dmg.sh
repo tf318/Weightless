@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packs dist/Weightless.app into dist/Weightless.dmg. Opening the disk image shows the app
-# beside a shortcut to Applications, over a background with an arrow and a short hint.
+# beside a shortcut to Applications, under the app name and a one-line hint.
 # Uses only tools built into macOS. Finder lays out the window, so the first run may ask
 # for permission to control Finder.
 # Usage: scripts/build-dmg.sh   (run scripts/build-app.sh first)
@@ -35,14 +35,14 @@ tell application "Finder"
     set current view of container window to icon view
     set toolbar visible of container window to false
     set statusbar visible of container window to false
-    set bounds of container window to {200, 120, 740, 508}
+    set bounds of container window to {200, 120, 840, 548}
     set options to icon view options of container window
     set arrangement of options to not arranged
-    set icon size of options to 112
+    set icon size of options to 128
     set text size of options to 13
     set background picture of options to file ".background:background.tiff"
-    set position of item "Weightless.app" of container window to {140, 170}
-    set position of item "Applications" of container window to {400, 170}
+    set position of item "Weightless.app" of container window to {170, 215}
+    set position of item "Applications" of container window to {470, 215}
     update without registering applications
     delay 1
     close
