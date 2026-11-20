@@ -8,8 +8,8 @@ struct ScannedLocation: Hashable, Sendable {
 
 /// The store's connection to the outside world (disk), injected so the store can be tested.
 struct StoreServices: Sendable {
-    var scan: @Sendable (_ customFolders: [URL], _ minSize: Int64) async -> ([ModelItem], [ScannedLocation])
-    var delete: @Sendable (_ items: [ModelItem], _ mode: DeleteMode, _ customFolders: [URL]) async -> [DeleteResult]
+    var scan: @Sendable (_ userFolders: [URL], _ minSize: Int64) async -> ([ModelItem], [ScannedLocation])
+    var delete: @Sendable (_ items: [ModelItem], _ mode: DeleteMode, _ userFolders: [URL]) async -> [DeleteResult]
     var restore: @Sendable (_ results: [DeleteResult]) async -> [String]
     var volume: @Sendable () -> VolumeInfo
 

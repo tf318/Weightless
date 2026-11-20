@@ -8,7 +8,7 @@ struct SidebarView: View {
         List(selection: selection) {
             Section {
                 row(item: .all, name: "All Models", symbol: "square.stack.3d.up", tint: .accentColor,
-                    count: store.items.count, bytes: store.totalBytes)
+                    count: store.items.count, bytes: store.items.totalBytes)
             }
             Section("Sources") {
                 ForEach(store.tools) { s in

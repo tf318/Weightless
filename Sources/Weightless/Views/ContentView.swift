@@ -4,8 +4,6 @@ import WeightlessCore
 
 struct ContentView: View {
     @Bindable var store: ModelStore
-    @State private var pendingDeletion: PendingDeletion?
-    @State private var errorMessages: [String] = []
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
@@ -13,23 +11,24 @@ struct ContentView: View {
             SidebarView(store: store)
         } detail: {
             detail
-                .navigationTitle(title)
-                .navigationSubtitle(subtitle)
-                .searchable(text: $store.searchText, placement: .toolbar, prompt: "Search models")
+                .navigationTitle(store.title)
+                .navigationSubtitle(store.subtitle)
+                .searchable(text: $store.query.searchText, placement: .toolbar, prompt: "Search models")
                 .toolbar { toolbar }
         }
         .frame(minWidth: 960, minHeight: 560)
-        .sheet(isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } })) {
-            if let pending = pendingDeletion {
-                DeleteConfirmSheet(items: store.items.filter { pending.ids.contains($0.id) },
-                                   mode: pending.mode) { performDelete(pending) }
+        .sheet(isPresented: Binding(get: { store.pendingDeletion != nil }, set: { if !$0 { store.cancelDelete() } })) {
+            if let pending = store.pendingDeletion {
+                DeleteConfirmSheet(items: store.items.filter { pending.ids.contains($0.id) }, mode: pending.mode,
+                                   onConfirm: { run { await store.confirmDelete() } },
+                                   onCancel: store.cancelDelete)
             }
         }
         .alert("Some items couldn’t be processed", isPresented: Binding(
-            get: { !errorMessages.isEmpty }, set: { if !$0 { errorMessages = [] } })) {
+            get: { !store.errors.isEmpty }, set: { if !$0 { store.errors = [] } })) {
             Button("OK") {}
         } message: {
-            Text(errorMessages.joined(separator: "\n"))
+            Text(store.errors.joined(separator: "\n"))
         }
         .overlay(alignment: .bottom) {
             if let toast = store.toast {
@@ -42,8 +41,8 @@ struct ContentView: View {
         .task { if !store.hasScanned { await store.rescan() } }
         .focusedSceneValue(\.modelActions, ModelActions(
             rescan: { Task { await store.rescan() } },
-            deleteTitle: store.deleteCommandTitle,
-            deleteSelected: store.actionableSelection.isEmpty || store.isBusy ? nil : { requestDelete(store.actionableSelection) },
+            deleteTitle: store.settings.deleteMode.commandTitle,
+            deleteSelected: store.canDelete ? { store.requestDelete(store.actionableSelection) } : nil,
             addFolder: addFolder))
     }
 
@@ -54,18 +53,18 @@ struct ContentView: View {
             ContentUnavailableView {
                 Label("No Models Found", systemImage: "externaldrive.badge.checkmark")
             } description: {
-                Text("Nothing over \(store.settings.minSizeMB) MB in the usual places. Add a folder to look somewhere else.")
+                Text("Nothing over \(DiskSize.format(store.settings.minSizeBytes)) in the usual places. Add a folder to look somewhere else.")
             } actions: {
                 Button("Add Folder…", action: addFolder)
             }
         } else {
             VStack(spacing: 0) {
-                StorageBarView(volume: store.volume, modelBytes: store.totalBytes, selectedBytes: store.actionableBytes)
+                StorageBarView(volume: store.volume, modelBytes: store.items.totalBytes, selectedBytes: store.actionableBytes)
                     .padding([.horizontal, .top], 16).padding(.bottom, 12)
                 if store.filteredItems.isEmpty {
-                    ContentUnavailableView.search(text: store.searchText)
+                    ContentUnavailableView.search(text: store.query.searchText)
                 } else {
-                    ModelTableView(store: store, onDelete: requestDelete, onTrashDrop: handleTrashDrop)
+                    ModelTableView(store: store, onTrashDrop: { ids in run { await store.dropOnTrash(ids) } })
                 }
                 footer
             }
@@ -82,13 +81,13 @@ struct ContentView: View {
             }
             Spacer()
             Button(role: .destructive) {
-                requestDelete(store.actionableSelection)
+                store.requestDelete(store.actionableSelection)
             } label: {
-                Label(store.deleteCommandTitle, systemImage: "trash")
+                Label(store.settings.deleteMode.commandTitle, systemImage: "trash")
             }
             .buttonStyle(.borderedProminent)
             .tint(.red)
-            .disabled(store.actionableSelection.isEmpty || store.isBusy)
+            .disabled(!store.canDelete)
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(.bar)
@@ -111,34 +110,11 @@ struct ContentView: View {
         }
     }
 
-    private var title: String {
-        store.toolFilter.flatMap { id in store.tools.first { $0.id == id }?.tool.name } ?? "All Models"
-    }
-
-    private var subtitle: String {
-        let items = store.filteredItems
-        return "\(items.count) models · \(DiskSize.format(items.reduce(0) { $0 + $1.sizeBytes }))"
-    }
-
-    private func requestDelete(_ ids: Set<ModelItem.ID>) {
-        guard !ids.isEmpty, !store.isBusy else { return }
-        // The mode is fixed now, so the sheet's promise ("can undo" / "permanent") is what happens.
-        pendingDeletion = PendingDeletion(ids: ids, mode: store.settings.deleteMode)
-    }
-
-    private func handleTrashDrop(_ ids: Set<ModelItem.ID>) {
-        let ids = ids.intersection(store.items.map(\.id))
-        guard !ids.isEmpty, !store.isBusy else { return }
-        switch store.trashDropAction() {
-        case .deleteNow(let mode): performDelete(PendingDeletion(ids: ids, mode: mode))
-        case .confirm(let mode): pendingDeletion = PendingDeletion(ids: ids, mode: mode)
-        }
-    }
-
-    private func performDelete(_ pending: PendingDeletion) {
+    /// Runs a deletion, then offers it in Edit ▸ Undo when it can be undone.
+    private func run(_ deletion: @escaping @MainActor () async -> Void) {
         Task {
-            errorMessages = await store.delete(pending.ids, mode: pending.mode)
-            if pending.mode == .trash && store.canUndo { registerUndo() }
+            await deletion()
+            if store.canUndo { registerUndo() }
         }
     }
 
@@ -147,31 +123,19 @@ struct ContentView: View {
         guard let undoManager else { return }
         undoManager.removeAllActions(withTarget: store)
         undoManager.registerUndo(withTarget: store) { store in
-            Task { @MainActor in errorMessages = await store.undoLastDeletion() }
+            Task { @MainActor in await store.undoLastDeletion() }
         }
-        undoManager.setActionName("Move to Trash")
+        undoManager.setActionName(DeleteMode.trash.confirmTitle)
     }
 
     private func undo() {
         undoManager?.removeAllActions(withTarget: store)
-        Task { errorMessages = await store.undoLastDeletion() }
+        Task { await store.undoLastDeletion() }
     }
 
     private func addFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = "Scan Folder"
-        if panel.runModal() == .OK, let url = panel.url {
-            Task { await store.addFolder(url) }
-        }
+        if let url = FolderPicker.choose() { Task { await store.addFolder(url) } }
     }
-}
-
-struct PendingDeletion {
-    let ids: Set<ModelItem.ID>
-    let mode: DeleteMode
 }
 
 /// Menu-bar commands routed to the active window.

@@ -3,7 +3,6 @@ import WeightlessCore
 
 struct ModelTableView: View {
     @Bindable var store: ModelStore
-    let onDelete: (Set<ModelItem.ID>) -> Void
     /// Called when rows are dropped on the Dock's Trash (macOS 26 and later).
     let onTrashDrop: (Set<ModelItem.ID>) -> Void
     @State private var dragTracker = DragTracker()
@@ -57,8 +56,8 @@ struct ModelTableView: View {
                 Button("Copy Name", systemImage: "textformat") { copy(store.names(of: ids)) }
                 Button("Copy Path", systemImage: "doc.on.doc") { copyPaths(ids) }
                 Divider()
-                Button(store.deleteCommandTitle,
-                       systemImage: "trash", role: .destructive) { onDelete(ids) }
+                Button(store.settings.deleteMode.commandTitle,
+                       systemImage: "trash", role: .destructive) { store.requestDelete(ids) }
             }
         } primaryAction: { ids in
             reveal(ids)
@@ -68,7 +67,7 @@ struct ModelTableView: View {
             reveal(store.actionableSelection)
             return .handled
         }
-        .onDeleteCommand { onDelete(store.actionableSelection) }
+        .onDeleteCommand { store.requestDelete(store.actionableSelection) }
     }
 
     private func urls(_ ids: Set<ModelItem.ID>) -> [URL] {
@@ -109,10 +108,11 @@ struct FormatBadge: View {
     }
 }
 
-/// When the model's files were last read. Dates older than three months show in orange,
+/// When the model's files were last read. Dates past the stale limit show in orange,
 /// so models you no longer use stand out as you scan the column.
 struct LastUsedCell: View {
     let item: ModelItem
+    private static let staleMonths = Int(ModelItem.staleAfter / (30 * 24 * 3600))
 
     var body: some View {
         Group {
@@ -124,7 +124,7 @@ struct LastUsedCell: View {
             }
         }
         .help(item.isStale()
-              ? "Not read for over three months. This date is approximate."
+              ? "Not read for over \(Self.staleMonths) months. This date is approximate."
               : "This date is approximate. It shows when the files were last read.")
     }
 }

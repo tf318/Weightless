@@ -5,13 +5,11 @@ struct DeleteConfirmSheet: View {
     let items: [ModelItem]
     let mode: DeleteMode
     let onConfirm: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    private var total: Int64 { items.reduce(0) { $0 + $1.sizeBytes } }
+    let onCancel: () -> Void
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: mode == .trash ? "trash" : "exclamationmark.triangle.fill")
+            Image(systemName: mode.symbol)
                 .font(.system(size: 40))
                 .foregroundStyle(mode == .trash ? Color.secondary : Color.red)
 
@@ -19,7 +17,7 @@ struct DeleteConfirmSheet: View {
                 Text(items.count == 1 ? "Delete “\(items[0].name)”?" : "Delete \(items.count) models?")
                     .font(.title3.weight(.semibold))
                     .multilineTextAlignment(.center)
-                Text(DiskSize.format(total))
+                Text(DiskSize.format(items.totalBytes))
                     .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
             }
 
@@ -41,27 +39,17 @@ struct DeleteConfirmSheet: View {
             .frame(height: min(CGFloat(items.count) * 40 + 12, 240))
             .clipShape(RoundedRectangle(cornerRadius: 8))
 
-            Group {
-                if mode == .trash {
-                    Text("Moves to the Trash. Press ⌘Z, or use Put Back in Finder, to restore. Empty the Trash to free the space.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("Permanently deletes the files. This can’t be undone.")
-                        .foregroundStyle(.red)
-                }
-            }
-            .font(.callout)
+            Text(mode.explanation)
+                .foregroundStyle(mode == .trash ? Color.secondary : Color.red)
+                .font(.callout)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
 
             HStack {
-                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Cancel", role: .cancel, action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button(mode == .trash ? "Move to Trash" : "Delete Permanently", role: .destructive) {
-                    dismiss()
-                    onConfirm()
-                }
+                Button(mode.confirmTitle, role: .destructive, action: onConfirm)
                 .keyboardShortcut(.defaultAction)
                 .tint(.red)
             }

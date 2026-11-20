@@ -4,8 +4,7 @@ import WeightlessCore
 
 /// What a dragged row carries. Only the model's name, as text, so no other app can act
 /// on the model's files. Deletion always goes through the app's own safe path.
-struct ModelDragItem: Codable, Transferable {
-    let id: ModelItem.ID
+struct ModelDragItem: Transferable {
     let name: String
 
     static var transferRepresentation: some TransferRepresentation {
@@ -13,14 +12,16 @@ struct ModelDragItem: Codable, Transferable {
     }
 }
 
-/// Remembers which rows a drag picked up, as a fallback when the drag session can't say.
+/// Remembers which rows a drag picked up. The table makes rows draggable one by one with
+/// `TableRow.draggable`. A drag session can only list its rows when they come from a drag
+/// container, which tables don't offer, so this tracker is how the app learns what was dropped.
 @MainActor @Observable
 final class DragTracker {
     private(set) var draggedIDs: Set<ModelItem.ID> = []
 
     func payload(for item: ModelItem) -> ModelDragItem {
         draggedIDs.insert(item.id)
-        return ModelDragItem(id: item.id, name: item.name)
+        return ModelDragItem(name: item.name)
     }
 
     func reset() { draggedIDs = [] }

@@ -1,4 +1,5 @@
 import SwiftUI
+import WeightlessCore
 
 @main
 struct WeightlessApp: App {
@@ -28,14 +29,14 @@ struct WeightlessApp: App {
                 Button("Rescan") { actions?.rescan() }
                     .keyboardShortcut("r")
                     .disabled(actions == nil)
-                Button(actions?.deleteTitle ?? "Move to Trash") { actions?.deleteSelected?() }
+                Button(actions?.deleteTitle ?? DeleteMode.trash.commandTitle) { actions?.deleteSelected?() }
                     .keyboardShortcut(.delete, modifiers: .command)
                     .disabled(actions?.deleteSelected == nil)
             }
         }
 
         Settings {
-            SettingsView(settings: store.settings, scannedLocations: store.scannedLocations)
+            SettingsView(store: store)
         }
     }
 

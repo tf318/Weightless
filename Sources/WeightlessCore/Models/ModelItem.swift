@@ -86,3 +86,8 @@ extension ModelItem {
         [note, format.note].compactMap { $0 }
     }
 }
+
+extension Collection<ModelItem> {
+    /// The space these models take up together.
+    public var totalBytes: Int64 { reduce(0) { $0 + $1.sizeBytes } }
+}
