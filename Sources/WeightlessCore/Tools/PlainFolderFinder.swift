@@ -23,6 +23,12 @@ public struct PlainFolderFinder: ModelFinder {
         self.excluding = excluding.map(\.resolvedRoot)
     }
 
+    /// Skips models inside excluded folders, which another finder owns.
+    public func claims(_ item: ModelItem) -> Bool {
+        item.tool == tool && roots.contains { item.primaryPath.isWithin($0) }
+            && !excluding.contains { item.primaryPath.isWithin($0) }
+    }
+
     public func scan() -> [ModelItem] {
         roots.flatMap { root in candidates(in: root).map(makeItem) }
     }

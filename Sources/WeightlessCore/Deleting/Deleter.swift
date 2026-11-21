@@ -68,7 +68,7 @@ public enum Deleter {
         var plan: [ModelItem.ID: [URL]] = [:]
         for finder in finders {
             func isInside(_ url: URL) -> Bool { finder.roots.contains { url.isWithin($0) } }
-            let claimed = items.filter { $0.tool == finder.tool && isInside($0.primaryPath) }
+            let claimed = items.filter(finder.claims)
             guard !claimed.isEmpty else { continue }
             for (id, files) in finder.filesToDelete(for: claimed) {
                 plan[id] = files.filter(isInside)

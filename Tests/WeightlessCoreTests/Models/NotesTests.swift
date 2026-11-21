@@ -9,13 +9,13 @@ import Testing
     }
 
     @Test func ggmlFormatCarriesItsOwnNote() {
-        #expect(ModelFormat.ggml.note == "GGML format, replaced by GGUF in 2023")
+        #expect(ModelFormat.ggml.note == "GGML format. llama.cpp replaced it with GGUF in 2023.")
         #expect(ModelFormat.gguf.note == nil)
     }
 
     @Test func formatNoteAndFinderNoteBothShow() {
         let notes = item(.ggml, note: "1 GB shared with other models").notes
-        #expect(notes == ["1 GB shared with other models", "GGML format, replaced by GGUF in 2023"])
+        #expect(notes == ["1 GB shared with other models", "GGML format. llama.cpp replaced it with GGUF in 2023."])
     }
 
     @Test func noNotesWhenNothingToSay() {

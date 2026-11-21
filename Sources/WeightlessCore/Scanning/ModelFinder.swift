@@ -13,4 +13,14 @@ public protocol ModelFinder: Sendable {
     /// It gets every model being deleted at once, because some tools share files between models.
     /// The deleter removes nothing outside this finder's `roots`, whatever this returns.
     func filesToDelete(for items: [ModelItem]) -> [ModelItem.ID: [URL]]
+    /// Whether this finder is the one that found `item`, so it may decide how to delete it.
+    /// Two finders can share a folder, so a finder with a special layout narrows this.
+    func claims(_ item: ModelItem) -> Bool
+}
+
+extension ModelFinder {
+    /// By default a finder claims its own tool's models inside its folders.
+    public func claims(_ item: ModelItem) -> Bool {
+        item.tool == tool && roots.contains { item.primaryPath.isWithin($0) }
+    }
 }

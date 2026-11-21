@@ -19,7 +19,7 @@ public enum ModelFormat: String, Sendable, CaseIterable {
 
     /// A fact worth knowing about the format itself, whichever tool's file it is.
     public var note: String? {
-        self == .ggml ? "GGML format, replaced by GGUF in 2023" : nil
+        self == .ggml ? "GGML format. llama.cpp replaced it with GGUF in 2023." : nil
     }
 }
 
@@ -90,4 +90,11 @@ extension ModelItem {
 extension Collection<ModelItem> {
     /// The space these models take up together.
     public var totalBytes: Int64 { reduce(0) { $0 + $1.sizeBytes } }
+}
+
+extension ModelItem {
+    /// The note for a model that shares files with others, which deleting it won't free.
+    public static func sharedNote(bytes: Int64) -> String? {
+        bytes > 0 ? "\(DiskSize.format(bytes)) shared with other models" : nil
+    }
 }

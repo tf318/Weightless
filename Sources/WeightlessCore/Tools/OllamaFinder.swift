@@ -35,7 +35,7 @@ public struct OllamaFinder: ModelFinder {
                 name: manifest.modelName, tool: tool, format: format(of: manifest, in: store),
                 sizeBytes: own.bytes, modified: own.modified, lastUsed: own.lastUsed,
                 primaryPath: manifest.url, webPage: manifest.webPage,
-                note: sharedBytes > 0 ? "\(DiskSize.format(sharedBytes)) shared with other models" : nil)
+                note: ModelItem.sharedNote(bytes: sharedBytes))
         }
     }
 
