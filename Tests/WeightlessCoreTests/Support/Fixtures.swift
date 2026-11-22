@@ -1,4 +1,5 @@
 import CryptoKit
+import SQLite3
 import Foundation
 import WeightlessCore
 
@@ -53,4 +54,12 @@ func testTool(_ id: String = "test", isUserFolder: Bool = false) -> Tool {
 func plannedFiles(_ source: some ModelFinder, _ item: ModelItem?) -> [URL]? {
     guard let item else { return nil }
     return source.filesToDelete(for: [item])[item.id]
+}
+
+/// Creates a SQLite database file and runs `sql` in it.
+func makeSQLite(_ url: URL, _ sql: String) throws {
+    var db: OpaquePointer?
+    guard sqlite3_open(url.path, &db) == SQLITE_OK else { throw CocoaError(.fileWriteUnknown) }
+    defer { sqlite3_close(db) }
+    guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else { throw CocoaError(.fileWriteUnknown) }
 }

@@ -5,14 +5,16 @@ extension Tool {
 }
 
 extension PlainFolderFinder {
-    /// LM Studio keeps each model in `publisher/model/`, in its current folder, its older one,
-    /// or a download folder chosen in LM Studio's settings.
+    /// LM Studio keeps each model in `publisher/model/`. Its home folder is the one named in
+    /// `~/.lmstudio-home-pointer`, the old `~/.cache/lm-studio` from version 0.2, or `~/.lmstudio`.
+    /// Each home has a `models` folder, or the download folder set in its `settings.json`.
     static func lmStudio(in env: ToolEnvironment) -> PlainFolderFinder {
-        var folders = [env.path(".lmstudio/models"), env.path(".cache/lm-studio/models")]
-        if let data = try? Data(contentsOf: env.path(".lmstudio/settings.json")),
-           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let path = json["downloadsFolder"] as? String, !path.isEmpty {
-            folders.append(URL(filePath: (path as NSString).expandingTildeInPath))
+        let pointer = SettingsFiles.url(try? String(contentsOf: env.path(".lmstudio-home-pointer"), encoding: .utf8))
+        let homes = [pointer, env.path(".cache/lm-studio"), env.path(".lmstudio")].compactMap { $0 }
+        let folders = homes.flatMap { home in
+            [home.appending(path: "models"),
+             SettingsFiles.url(SettingsFiles.json(home.appending(path: "settings.json"), key: "downloadsFolder"))]
+                .compactMap { $0 }
         }
         return PlainFolderFinder(tool: .lmStudio, roots: folders, groupDepth: 2)
     }

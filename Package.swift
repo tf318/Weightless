@@ -8,7 +8,7 @@ let package = Package(
         .executable(name: "Weightless", targets: ["Weightless"]),
     ],
     targets: [
-        .target(name: "WeightlessCore"),
+        .target(name: "WeightlessCore", linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "Weightless", dependencies: ["WeightlessCore"]),
         .testTarget(name: "WeightlessCoreTests", dependencies: ["WeightlessCore"]),
         .testTarget(name: "WeightlessTests", dependencies: ["Weightless", "WeightlessCore"]),

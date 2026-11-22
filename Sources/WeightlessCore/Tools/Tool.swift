@@ -6,7 +6,7 @@ import Foundation
 public struct Tool: Identifiable, Hashable, Sendable {
     /// A named colour. The app turns it into a real colour, so the core stays free of UI code.
     public enum Accent: Sendable {
-        case indigo, brown, orange, green, teal, purple, pink, gray
+        case indigo, brown, orange, green, teal, purple, pink, red, blue, cyan, gray
     }
 
     public let id: String

@@ -13,6 +13,9 @@ extension Tool {
         case .teal: .teal
         case .purple: .purple
         case .pink: .pink
+        case .red: .red
+        case .blue: .blue
+        case .cyan: .cyan
         case .gray: .gray
         }
     }

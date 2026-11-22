@@ -13,9 +13,14 @@ public struct OllamaFinder: ModelFinder {
 
     public init(root: URL) { roots = existingFolders([root]) }
 
-    /// `$OLLAMA_MODELS`, else `~/.ollama/models`.
-    public static func standard(in env: ToolEnvironment) -> OllamaFinder {
-        OllamaFinder(root: env.folder(fromVariable: "OLLAMA_MODELS") ?? env.path(".ollama/models"))
+    /// Every store Ollama may have used: `$OLLAMA_MODELS`, `~/.ollama/models`, and the model
+    /// location chosen in the app's settings. Changing that setting doesn't move existing
+    /// models, so the old store can still hold some.
+    static func stores(in env: ToolEnvironment) -> [OllamaFinder] {
+        let chosen = SettingsFiles.sqlite(env.path("Library/Application Support/Ollama/db.sqlite"),
+                                          query: "SELECT models FROM settings LIMIT 1")
+        let candidates = [env.folder(fromVariable: "OLLAMA_MODELS"), env.path(".ollama/models"), SettingsFiles.url(chosen)]
+        return existingFolders(candidates.compactMap { $0 }).map { OllamaFinder(root: $0) }
     }
 
     /// One item per manifest. Its size counts only layers no other model uses, so it is what

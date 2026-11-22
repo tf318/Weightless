@@ -1,6 +1,6 @@
 # Weightless
 
-Weightless is a free Mac app that finds the AI model files you have downloaded and deletes the ones you no longer use. It is for anyone who runs large language models (LLMs, the AI models behind chat apps) on their own Mac. This README explains what the app does and how to install it. If you want to build or change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) instead.
+Weightless is a free Mac app that finds the AI model files you have downloaded and deletes the ones you no longer use. It is for anyone who runs AI models on their own Mac, such as chat models (large language models, or LLMs) and image models. This README explains what the app does and how to install it. If you want to build or change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) instead.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/weightless-dark.png">
@@ -11,7 +11,7 @@ Weightless is a free Mac app that finds the AI model files you have downloaded a
 
 Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over months, old models pile up in hidden folders. Weightless finds these files and lists each model with its size. You pick the ones you no longer need, and it moves them to the Trash.
 
-- It looks in the folders that seven popular tools use, listed in the table below.
+- It looks in the folders that ten popular tools use, listed in the table below.
 - It also reads the folder settings you may have made with the `HF_HOME`, `HF_HUB_CACHE`, `OLLAMA_MODELS` and `LLAMA_CACHE` environment variables. (An environment variable is a setting your Mac passes to programs.)
 - Each row is one model, even when the model is split across many files. The row shows its size, file format and source, plus when its files were last read.
 - The date shows in orange when a model's files haven't been read for more than three months. Files in GGML, an early format that GGUF replaced in 2023, get a note saying so.
@@ -38,17 +38,22 @@ xattr -dr com.apple.quarantine /Applications/Weightless.app
 
 ## Scanned folders
 
+Weightless checks every folder each tool has used, including ones older versions used, because upgrades often leave models behind. It also follows folders you moved in a tool's own settings.
+
 | Tool | Folders |
 |---|---|
-| LM Studio | `~/.lmstudio/models`, `~/.cache/lm-studio/models`, and any download folder set in LM Studio |
-| Ollama | `$OLLAMA_MODELS`, or `~/.ollama/models` |
-| Hugging Face cache, used by MLX, vLLM, transformers and llama.cpp | `$HF_HUB_CACHE`, `$HF_HOME/hub`, or `~/.cache/huggingface/hub` |
-| llama.cpp | `$LLAMA_CACHE`, or `~/Library/Caches/llama.cpp` |
-| Jan | `~/Library/Application Support/Jan/data/models`, `~/jan/models` |
-| GPT4All | `~/Library/Application Support/nomic.ai/GPT4All` |
-| Whisper | `~/.cache/whisper` |
+| LM Studio | `~/.lmstudio/models`, `~/.cache/lm-studio/models` (version 0.2), the home named in `~/.lmstudio-home-pointer`, and any download folder set in LM Studio |
+| Ollama | `$OLLAMA_MODELS`, `~/.ollama/models`, and the model location set in the Ollama app |
+| Hugging Face cache, used by MLX, vLLM, transformers and newer llama.cpp | `$HF_HUB_CACHE`, `$HUGGINGFACE_HUB_CACHE`, `$HF_HOME/hub`, `$XDG_CACHE_HOME/huggingface/hub`, or `~/.cache/huggingface/hub` |
+| llama.cpp | `$LLAMA_CACHE` and `~/Library/Caches/llama.cpp`, in its old and new layouts |
+| Jan | `~/jan/models`, plus `models`, `llamacpp/models` and `mlx/models` in Jan's data folder, wherever you moved it |
+| GPT4All | `~/Library/Application Support/nomic.ai/GPT4All`, the folder set in GPT4All, and `~/.cache/gpt4all` |
+| AnythingLLM | the `models` folder in `~/Library/Application Support/anythingllm-desktop/storage` |
+| Draw Things (image models) | the `Models` folder in its app container |
+| MacWhisper (speech models) | its `Models` folder, for both the direct and App Store versions |
+| Whisper (speech models) | `$XDG_CACHE_HOME/whisper` or `~/.cache/whisper` |
 
-The `~` sign means your home folder. To scan anywhere else, choose **File ▸ Add Folder…** (⌘O).
+The `~` sign means your home folder, and a name starting with `$` is an environment variable. To scan anywhere else, choose **File ▸ Add Folder…** (⌘O).
 
 ## Keyboard shortcuts
 
