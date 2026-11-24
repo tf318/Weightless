@@ -18,6 +18,8 @@ struct WeightlessApp: App {
             }
             CommandGroup(replacing: .help) {
                 Button("Weightless Help") { NSWorkspace.shared.open(Self.projectURL) }
+                Button("Release Notes") { NSWorkspace.shared.open(Self.projectURL.appending(path: "releases")) }
+                Divider()
                 Button("Report a Problem…") { NSWorkspace.shared.open(Self.projectURL.appending(path: "issues")) }
             }
             CommandGroup(after: .newItem) {

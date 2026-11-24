@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 APP_NAME="Weightless"
 BUNDLE_ID="io.github.tf318.weightless"
 VERSION="${1:-0.1.0}"
+# The build number counts commits, so each build has its own, shown in About as "0.1.0 (38)".
+BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 APP="dist/${APP_NAME}.app"
 
 swift build -c release --arch arm64
@@ -41,7 +43,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   ${ICON_NAME_KEY}
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-  <key>CFBundleVersion</key><string>${VERSION}</string>
+  <key>CFBundleVersion</key><string>${BUILD}</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>
