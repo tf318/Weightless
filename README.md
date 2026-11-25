@@ -20,6 +20,7 @@ Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over 
 - Ollama models often share files. Weightless removes a shared file only when no other model still uses it.
 - Right-click a model to copy its name, or to open its page on Hugging Face or Ollama and read what it does.
 - You can add your own folders, such as one on an external drive.
+- Choose **Weightless ▸ Check for Updates…** to look for a newer release on GitHub. The app only contacts GitHub when you choose it.
 
 Weightless supports macOS 14 (Sonoma) and later, on Macs with Apple silicon (the M1 chip or later).
 

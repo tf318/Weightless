@@ -30,7 +30,7 @@ A Git tag marks one commit with a version name. Pushing a tag that starts with `
 
 ## Code structure
 
-The code has two parts. `WeightlessCore` holds all the logic for finding models and deleting them. It has no screen code, so the checks in `Tests/` can run it against throwaway folders. `Weightless` is the app you see, written in SwiftUI (Apple's toolkit for building app screens). One object, `ModelStore`, holds everything the screens show.
+The code has two parts. `WeightlessCore` holds all the logic for finding models and deleting them. It has no screen code, so the checks in `Tests/` can run it against throwaway folders. `Weightless` is the app you see, written in SwiftUI (Apple's toolkit for building app screens). One object, `ModelStore`, holds everything the main window shows. A second, `Updates`, handles Check for Updates, which asks GitHub for the latest release only when you choose it.
 
 Inside each part, files sit in folders by what they do. The tests in `Tests/` use the same folders.
 
@@ -43,7 +43,7 @@ Sources/
     Deleting/    Deleter, which moves models to the Trash or deletes them, with undo
     Support/     small helpers for file paths
   Weightless/
-    State/       ModelStore, settings, and the link to WeightlessCore
+    State/       ModelStore, settings, Updates, and the link to WeightlessCore
     Views/       the window, sidebar, table and dialogs
 ```
 

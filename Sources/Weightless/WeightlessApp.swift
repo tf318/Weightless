@@ -4,17 +4,21 @@ import WeightlessCore
 @main
 struct WeightlessApp: App {
     @State private var store = ModelStore()
+    @State private var updates = Updates.live
     @FocusedValue(\.modelActions) private var actions
 
     var body: some Scene {
         Window("Weightless", id: "main") {
             ContentView(store: store)
+                .modifier(UpdateAlert(updates: updates))
         }
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1240, height: 760)   // room for the sidebar plus every column at its ideal width
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Weightless") { showAboutPanel() }
+                Button("Check for Updates…") { Task { await updates.check() } }
+                    .disabled(updates.isChecking)
             }
             CommandGroup(replacing: .help) {
                 Button("Weightless Help") { NSWorkspace.shared.open(Self.projectURL) }
