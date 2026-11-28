@@ -1,39 +1,28 @@
-import SwiftUI
+import AppKit
 
-/// Shows the result of Check for Updates as a standard alert.
-struct UpdateAlert: ViewModifier {
-    @Bindable var updates: Updates
-
-    func body(content: Content) -> some View {
-        content.alert(title, isPresented: Binding(get: { updates.result != nil }, set: { if !$0 { updates.result = nil } }),
-                      presenting: updates.result) { result in
-            if case .available(let release) = result {
-                Button("Download") { NSWorkspace.shared.open(release.download) }
-                Button("Later", role: .cancel) {}
-            } else {
-                Button("OK") {}
-            }
-        } message: { result in
-            Text(message(for: result))
-        }
-    }
-
-    private var title: String {
-        switch updates.result {
-        case .available(let release): "Weightless \(release.version) is available"
-        case .upToDate: "You’re up to date"
-        case .failed: "Couldn’t check for updates"
-        case nil: ""
-        }
-    }
-
-    private func message(for result: Updates.Result) -> String {
+/// Shows the result of Check for Updates in a standard Mac alert window. It is separate from
+/// the main window's alerts, so the two can never block each other.
+@MainActor
+enum UpdateAlert {
+    static func show(_ result: Updates.Result, currentVersion: String) {
+        let alert = NSAlert()
         switch result {
         case .available(let release):
+            alert.messageText = "Weightless \(release.version) is available"
             let notes = release.notes.count > 600 ? release.notes.prefix(600) + "…" : Substring(release.notes)
-            return "You have version \(updates.currentVersion).\n\n\(notes)"
-        case .upToDate(let version): return "Weightless \(version) is the newest version."
-        case .failed(let reason): return reason
+            alert.informativeText = "You have version \(currentVersion).\n\n\(notes)"
+            alert.addButton(withTitle: "Download")
+            alert.addButton(withTitle: "Later")
+            if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(release.download) }
+        case .upToDate(let version):
+            alert.messageText = "You’re up to date"
+            alert.informativeText = "Weightless \(version) is the newest version."
+            alert.runModal()
+        case .failed(let reason):
+            alert.alertStyle = .warning
+            alert.messageText = "Couldn’t check for updates"
+            alert.informativeText = reason
+            alert.runModal()
         }
     }
 }

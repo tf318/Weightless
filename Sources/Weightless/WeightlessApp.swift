@@ -10,14 +10,18 @@ struct WeightlessApp: App {
     var body: some Scene {
         Window("Weightless", id: "main") {
             ContentView(store: store)
-                .modifier(UpdateAlert(updates: updates))
         }
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1240, height: 760)   // room for the sidebar plus every column at its ideal width
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Weightless") { showAboutPanel() }
-                Button("Check for Updates…") { Task { await updates.check() } }
+                Button("Check for Updates…") {
+                    Task {
+                        await updates.check()
+                        if let result = updates.result { UpdateAlert.show(result, currentVersion: updates.currentVersion) }
+                    }
+                }
                     .disabled(updates.isChecking)
             }
             CommandGroup(replacing: .help) {

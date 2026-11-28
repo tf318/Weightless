@@ -18,8 +18,8 @@ final class Updates {
         case failed(String)
     }
 
-    /// The outcome of the last check, shown in an alert. Views clear it when dismissed.
-    var result: Result?
+    /// The outcome of the last check.
+    private(set) var result: Result?
     private(set) var isChecking = false
 
     let currentVersion: String
@@ -34,7 +34,8 @@ final class Updates {
     static let live = Updates(
         currentVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
         fetchLatest: {
-            var request = URLRequest(url: URL(string: "https://api.github.com/repos/tf318/Weightless/releases/latest")!)
+            var request = URLRequest(url: URL(string: "https://api.github.com/repos/tf318/Weightless/releases/latest")!,
+                                     timeoutInterval: 15)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             request.setValue("Weightless", forHTTPHeaderField: "User-Agent")   // GitHub requires one
             let (data, response) = try await URLSession.shared.data(for: request)
