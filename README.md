@@ -2,6 +2,8 @@
 
 My MacBook Air has a measley 256GB SSD, which is almost always nearly full. A lot of it is wasted with old AI models I no longer use. So I made Weightless, a little free Mac utility that finds the AI model files you have downloaded and deletes the ones you no longer use. It is for anyone who runs AI models on their own Mac, such as chat models (large language models, or LLMs) and image models. This README explains what the app does and how to install it. If you want to build or change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) instead.
 
+[Download Weightless](https://github.com/tf318/Weightless/releases/latest/download/Weightless.dmg) for macOS 14 or later on Apple silicon.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/weightless-dark.png">
   <img alt="The Weightless window. A table lists each model with its size, under a bar showing how much of the disk models use." src="docs/screenshots/weightless-light.png">
@@ -26,7 +28,7 @@ Weightless supports macOS 14 (Sonoma) and later, on Macs with Apple silicon (the
 
 ## Install
 
-1. Download `Weightless.dmg` from the [latest release](../../releases/latest).
+1. Download [Weightless.dmg](https://github.com/tf318/Weightless/releases/latest/download/Weightless.dmg). Earlier versions and release notes are on the [releases page](../../releases).
 2. Double-click the file. A window opens with Weightless on the left and your Applications folder on the right.
 3. Drag Weightless onto Applications, then eject the disk image.
 4. Open Weightless from Applications. The first time, macOS warns that it can't check the developer. Click **Done**, then open **Privacy & Security** in **System Settings**. Scroll down and click **Open Anyway**. You only do this once.
