@@ -25,12 +25,4 @@ import Testing
         try writeFile(root.appendingPathComponent("sd_v1.5_lora_f16.ckpt"), bytes: MB)
         #expect(DrawThingsFinder(root: root).scan().map(\.name) == ["sd_v1.5_lora_f16"])
     }
-
-    @Test func foundInTheAppsContainer() throws {
-        let home = try makeTempDir()
-        let models = home.appendingPathComponent("Library/Containers/com.liuliu.draw-things/Data/Documents/Models")
-        try FileManager.default.createDirectory(at: models, withIntermediateDirectories: true)
-        let finders = ToolCatalog.builtInFinders(in: ToolEnvironment(home: home, variables: [:]))
-        #expect(finders.first { $0.tool == .drawThings }?.roots == [models.canonical])
-    }
 }

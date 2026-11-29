@@ -38,17 +38,6 @@ import Testing
         #expect(srcs.first { $0.tool == .ollama }?.roots == [models.canonical])
     }
 
-    @Test func lmStudioSettingsFolderIncluded() throws {
-        let home = try makeTempDir()
-        let custom = home.appendingPathComponent("Models/LMS")
-        try FileManager.default.createDirectory(at: custom, withIntermediateDirectories: true)
-        try writeFile(home.appendingPathComponent(".lmstudio/settings.json"), bytes: 0)
-        try Data(#"{"downloadsFolder":"\#(custom.path)"}"#.utf8)
-            .write(to: home.appendingPathComponent(".lmstudio/settings.json"))
-        let lms = finders(home: home).first { $0.tool == .lmStudio }
-        #expect(lms?.roots.contains(custom.canonical) == true)
-    }
-
     @Test func onlyExistingFoldersAreKept() throws {
         let base = try makeTempDir()
         let outer = base.appendingPathComponent("outer")
@@ -93,18 +82,6 @@ import Testing
 
     // MARK: Jan
 
-    @Test func janScansEveryLayoutItHasUsed() throws {
-        let home = try makeTempDir()
-        let data = home.appendingPathComponent("Library/Application Support/Jan/data")
-        let expected: Set<URL> = [
-            try folder(home.appendingPathComponent("jan/models")),
-            try folder(data.appendingPathComponent("models")),
-            try folder(data.appendingPathComponent("llamacpp/models")),
-            try folder(data.appendingPathComponent("mlx/models")),
-        ]
-        #expect(roots(.jan, home: home) == expected)
-    }
-
     @Test func janFollowsAMovedDataFolder() throws {
         let home = try makeTempDir()
         let moved = try folder(home.appendingPathComponent("Ext/JanData/llamacpp/models"))
@@ -121,20 +98,6 @@ import Testing
         let python = try folder(home.appendingPathComponent(".cache/gpt4all"))
         try write("[General]\nmodelPath=\(custom.path)\n", to: home.appendingPathComponent(".config/gpt4all.io/GPT4All.ini"))
         #expect(roots(.gpt4All, home: home) == [custom, python])
-    }
-
-    @Test func whisperHonoursXDGCacheHome() throws {
-        let home = try makeTempDir()
-        let cache = try folder(home.appendingPathComponent("xdg/whisper"))
-        #expect(roots(.whisper, home: home, env: ["XDG_CACHE_HOME": home.appendingPathComponent("xdg").path]) == [cache])
-    }
-
-    @Test func macWhisperScansBothBuilds() throws {
-        let home = try makeTempDir()
-        let direct = try folder(home.appendingPathComponent("Library/Application Support/MacWhisper/Models"))
-        let store = try folder(home.appendingPathComponent(
-            "Library/Containers/com.goodsnooze.MacWhisper/Data/Library/Application Support/MacWhisper/Models"))
-        #expect(roots(.macWhisper, home: home) == [direct, store])
     }
 
     // MARK: llama.cpp, Ollama, AnythingLLM

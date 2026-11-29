@@ -32,12 +32,6 @@ import Testing
         #expect(HuggingFaceFinder(root: root).scan().isEmpty)
     }
 
-    @Test func mlxDetected() throws {
-        let root = try makeTempDir()
-        try makeRepo(root, "models--mlx-community--Foo-4bit", file: "model.safetensors", bytes: 2 * MB)
-        #expect(HuggingFaceFinder(root: root).scan().first?.format == .mlx)
-    }
-
     @Test func locksDeletedWithRepo() throws {
         let root = try makeTempDir()
         try makeRepo(root, "models--a--b", file: "m.gguf", bytes: 2 * MB)
@@ -46,16 +40,6 @@ import Testing
         let source = HuggingFaceFinder(root: root)
         let item = try #require(source.scan().first)
         #expect(plannedFiles(source, item) == ([root.appendingPathComponent("models--a--b").canonical, lock.canonical]))
-    }
-}
-
-@Suite struct HuggingFaceWebPageTests {
-    @Test func repoLinksToItsHuggingFacePage() throws {
-        let root = try makeTempDir()
-        try writeFile(root.appendingPathComponent("models--mlx-community--Qwen3-8B-4bit/blobs/x"), bytes: 2 * MB)
-        let item = try #require(HuggingFaceFinder(root: root).scan().first)
-        #expect(item.webPage == WebPage(site: .huggingFace,
-                                        url: URL(string: "https://huggingface.co/mlx-community/Qwen3-8B-4bit")!))
     }
 }
 

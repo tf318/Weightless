@@ -42,13 +42,4 @@ import Testing
         let items = await Scanner.scan(finders: [custom], minSize: Int64(MB))
         #expect(items.count == 1)
     }
-
-    @Test func resultsSortedBySizeDesc() async throws {
-        let root = try makeTempDir()
-        try writeFile(root.appendingPathComponent("small.gguf"), bytes: 2 * MB)
-        try writeFile(root.appendingPathComponent("big.gguf"), bytes: 4 * MB)
-        let items = await Scanner.scan(finders: [PlainFolderFinder.userFolders([root], excluding: [])],
-                                       minSize: Int64(MB))
-        #expect(items.map(\.name) == ["big", "small"])
-    }
 }

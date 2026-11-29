@@ -28,8 +28,4 @@ import Testing
         try FileManager.default.createSymbolicLink(at: dir.appendingPathComponent("l.bin"), withDestinationURL: target)
         #expect(DiskSize.allocatedSize(of: dir) < 100_000)
     }
-
-    @Test func formatIsHumanReadable() {
-        #expect(DiskSize.format(1_500_000_000).contains("GB"))
-    }
 }

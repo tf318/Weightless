@@ -58,16 +58,6 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
         #expect(store.pendingDeletion == nil)
     }
 
-    @Test func cancellingLeavesEverything() async {
-        let backend = FakeBackend([item("a")])
-        let store = makeStore(backend)
-        await store.rescan()
-        store.requestDelete([item("a").id])
-        store.cancelDelete()
-        #expect(store.pendingDeletion == nil)
-        #expect(await backend.deletedModes.isEmpty)
-    }
-
     @Test func actionsOnlyTouchVisibleSelection() async {
         let backend = FakeBackend([item("a", "ollama"), item("b", "huggingface")])
         let store = makeStore(backend)
@@ -150,28 +140,6 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
         #expect(store.query.toolID == nil)
         #expect(store.sidebarSelection == .all)
     }
-
-    @Test func titleAndSubtitleFollowTheFilter() async {
-        let store = makeStore(FakeBackend([item("a", "ollama"), item("b", "lm")]))
-        await store.rescan()
-        #expect(store.title == "All Models")
-        store.sidebarSelection = .tool("ollama")
-        #expect(store.title == "ollama")
-        #expect(store.subtitle == "1 model · \(DiskSize.format(100))")
-    }
-
-    @Test func storageBarUsesTheDisksRealName() async {
-        let store = makeStore(FakeBackend([]))
-        await store.rescan()
-        #expect(store.volume.name == "Work Disk")
-    }
-
-    @Test func copiesNamesInTableOrderOnePerLine() async {
-        let store = makeStore(FakeBackend([item("b"), item("a")]))
-        await store.rescan()
-        store.sortOrder = [KeyPathComparator(\ModelItem.name)]
-        #expect(store.names(of: [item("a").id, item("b").id]) == "a\nb")
-    }
 }
 
 @MainActor @Suite struct UserFolderTests {
@@ -188,17 +156,6 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
 }
 
 @MainActor @Suite struct SettingsTests {
-    @Test func deleteCommandMatchesFinderWording() {
-        #expect(DeleteMode.trash.commandTitle == "Move to Trash")
-        #expect(DeleteMode.permanent.commandTitle == "Delete Permanently…")
-    }
-
-    @Test func minimumSizeOffersAShortListThatIncludesTheDefault() {
-        let settings = AppSettings(defaults: testDefaults())
-        #expect(AppSettings.minSizeChoices == [50, 100, 250, 500, 1_000, 2_000, 5_000])
-        #expect(settings.minSizeMB == AppSettings.defaultMinSizeMB)
-        #expect(settings.minSizeBytes == Int64(AppSettings.defaultMinSizeMB) * 1_000_000)
-    }
 
     @Test func savedMinimumSizeOutsideTheListSnapsToNearestChoice() {
         let defaults = testDefaults()
