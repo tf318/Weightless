@@ -1,6 +1,6 @@
 # Weightless
 
-Weightless is a free Mac app that finds the AI model files you have downloaded and deletes the ones you no longer use. It is for anyone who runs AI models on their own Mac, such as chat models (large language models, or LLMs) and image models. This README explains what the app does and how to install it. If you want to build or change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) instead.
+My MacBook Air has a measley 256GB SSD, which is almost always nearly full. A lot of it is wasted with old AI models I no longer use. So I made Weightless, a little free Mac utility that finds the AI model files you have downloaded and deletes the ones you no longer use. It is for anyone who runs AI models on their own Mac, such as chat models (large language models, or LLMs) and image models. This README explains what the app does and how to install it. If you want to build or change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) instead.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/weightless-dark.png">
@@ -9,7 +9,7 @@ Weightless is a free Mac app that finds the AI model files you have downloaded a
 
 ## Features
 
-Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over months, old models pile up in hidden folders. Weightless finds these files and lists each model with its size. You pick the ones you no longer need, and it moves them to the Trash.
+Apps such as LM Studio and Ollama download model files of many GB each. Over months, old models pile up in hidden folders. Weightless finds these files and lists each model with its size. You pick the ones you no longer need, and it moves them to the Trash.
 
 - It looks in the folders that ten popular tools use, listed in the table below.
 - It also reads the folder settings you may have made with the `HF_HOME`, `HF_HUB_CACHE`, `OLLAMA_MODELS` and `LLAMA_CACHE` environment variables. (An environment variable is a setting your Mac passes to programs.)
@@ -20,7 +20,7 @@ Apps such as LM Studio and Ollama download model files of 2 to 40 GB each. Over 
 - Ollama models often share files. Weightless removes a shared file only when no other model still uses it.
 - Right-click a model to copy its name, or to open its page on Hugging Face or Ollama and read what it does.
 - You can add your own folders, such as one on an external drive.
-- Choose **Weightless ▸ Check for Updates…** to look for a newer release on GitHub. The app only contacts GitHub when you choose it.
+- Choose **Weightless ▸ Check for Updates…** to look for a newer release on GitHub.
 
 Weightless supports macOS 14 (Sonoma) and later, on Macs with Apple silicon (the M1 chip or later).
 
@@ -31,7 +31,7 @@ Weightless supports macOS 14 (Sonoma) and later, on Macs with Apple silicon (the
 3. Drag Weightless onto Applications, then eject the disk image.
 4. Open Weightless from Applications. The first time, macOS warns that it can't check the developer. Click **Done**, then open **Privacy & Security** in **System Settings**. Scroll down and click **Open Anyway**. You only do this once.
 
-macOS shows that warning because Apple has not notarised the app. Notarising means Apple scans and approves an app, and it needs a paid developer account. If you prefer Terminal, this command clears the warning instead.
+macOS shows that warning because Apple has not notarised the app. Notarising means Apple scans and approves an app, and it needs a paid developer account, which I inexplicably still don't have. If you prefer Terminal, this command clears the warning instead:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Weightless.app
