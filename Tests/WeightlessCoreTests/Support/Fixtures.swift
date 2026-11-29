@@ -3,9 +3,29 @@ import SQLite3
 import Foundation
 import WeightlessCore
 
+/// All of a test run's throwaway folders live in one parent folder. Folders left by an
+/// earlier run are removed when this run starts, and this run's are removed when it ends.
+private let testRunFolder: URL = {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("WeightlessTests", isDirectory: true)
+    removeTestRunFolder()
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    atexit { removeTestRunFolder() }
+    return folder
+}()
+
+/// Removes the test folder, first making locked test folders deletable again.
+private func removeTestRunFolder() {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("WeightlessTests", isDirectory: true)
+    if let e = FileManager.default.enumerator(atPath: folder.path) {
+        for case let path as String in e {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.appendingPathComponent(path).path)
+        }
+    }
+    try? FileManager.default.removeItem(at: folder)
+}
+
 func makeTempDir() throws -> URL {
-    let url = FileManager.default.temporaryDirectory
-        .appendingPathComponent("mc-tests-\(UUID().uuidString)", isDirectory: true)
+    let url = testRunFolder.appendingPathComponent(UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url.resolvingSymlinksInPath()
 }

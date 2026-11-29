@@ -35,7 +35,7 @@ private actor FakeBackend {
 
 @MainActor
 private func makeStore(_ backend: FakeBackend) -> ModelStore {
-    let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+    let defaults = testDefaults()
     let services = StoreServices(
         scan: { _, _ in (await backend.scan(), []) },
         delete: { items, mode, _ in await backend.delete(items, mode) },
@@ -194,14 +194,14 @@ private func makeStore(_ backend: FakeBackend) -> ModelStore {
     }
 
     @Test func minimumSizeOffersAShortListThatIncludesTheDefault() {
-        let settings = AppSettings(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        let settings = AppSettings(defaults: testDefaults())
         #expect(AppSettings.minSizeChoices == [50, 100, 250, 500, 1_000, 2_000, 5_000])
         #expect(settings.minSizeMB == AppSettings.defaultMinSizeMB)
         #expect(settings.minSizeBytes == Int64(AppSettings.defaultMinSizeMB) * 1_000_000)
     }
 
     @Test func savedMinimumSizeOutsideTheListSnapsToNearestChoice() {
-        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        let defaults = testDefaults()
         defaults.set(730, forKey: "minSizeMB")
         #expect(AppSettings(defaults: defaults).minSizeMB == 500)
     }
