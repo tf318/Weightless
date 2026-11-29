@@ -25,7 +25,13 @@ jobs:
         run: swift test
 
       - name: Build app
-        run: scripts/build-app.sh "${GITHUB_REF_NAME#v}"
+        # A tag such as v1.2.0 sets the version. Other builds keep the script's default.
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            scripts/build-app.sh "${GITHUB_REF_NAME#v}"
+          else
+            scripts/build-app.sh
+          fi
 
       - name: Build disk image
         run: scripts/build-dmg.sh
