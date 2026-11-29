@@ -23,9 +23,10 @@ final class Updates {
     private(set) var isChecking = false
 
     let currentVersion: String
-    private let fetchLatest: @Sendable () async throws -> Data
+    /// GitHub's reply about the latest release, or nil when none has been published.
+    private let fetchLatest: @Sendable () async throws -> Data?
 
-    init(currentVersion: String, fetchLatest: @escaping @Sendable () async throws -> Data) {
+    init(currentVersion: String, fetchLatest: @escaping @Sendable () async throws -> Data?) {
         self.currentVersion = currentVersion
         self.fetchLatest = fetchLatest
     }
@@ -39,9 +40,7 @@ final class Updates {
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             request.setValue("Weightless", forHTTPHeaderField: "User-Agent")   // GitHub requires one
             let (data, response) = try await URLSession.shared.data(for: request)
-            if let http = response as? HTTPURLResponse, http.statusCode == 404 {
-                throw CheckError("No releases have been published yet.")
-            }
+            if let http = response as? HTTPURLResponse, http.statusCode == 404 { return nil }
             return data
         })
 
@@ -50,7 +49,11 @@ final class Updates {
         isChecking = true
         defer { isChecking = false }
         do {
-            let latest = try JSONDecoder().decode(LatestRelease.self, from: try await fetchLatest())
+            guard let reply = try await fetchLatest() else {
+                result = .upToDate(currentVersion)   // nothing published, so nothing newer exists
+                return
+            }
+            let latest = try JSONDecoder().decode(LatestRelease.self, from: reply)
             let version = latest.tag_name.trimmingPrefix("v")
             guard Self.isNewer(String(version), than: currentVersion) else {
                 result = .upToDate(currentVersion)
@@ -59,8 +62,6 @@ final class Updates {
             let image = latest.assets.first { $0.name.hasSuffix(".dmg") }?.browser_download_url
             result = .available(Release(version: String(version), notes: latest.body ?? "",
                                         download: image ?? latest.html_url))
-        } catch let error as CheckError {
-            result = .failed(error.message)
         } catch {
             result = .failed(error.localizedDescription)
         }
@@ -87,10 +88,5 @@ final class Updates {
         let body: String?
         let html_url: URL
         let assets: [Asset]
-    }
-
-    private struct CheckError: Error {
-        let message: String
-        init(_ message: String) { self.message = message }
     }
 }

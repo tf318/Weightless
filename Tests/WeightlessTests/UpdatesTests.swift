@@ -39,6 +39,12 @@ struct VersionTests {
         #expect(updates.result == .upToDate("0.2.0"))
     }
 
+    @Test func noPublishedReleaseMeansUpToDate() async {
+        let updates = Updates(currentVersion: "0.1.0") { nil }
+        await updates.check()
+        #expect(updates.result == .upToDate("0.1.0"))
+    }
+
     @Test func networkFailureIsReported() async {
         let updates = Updates(currentVersion: "0.1.0") { throw URLError(.notConnectedToInternet) }
         await updates.check()
