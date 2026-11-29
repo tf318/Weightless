@@ -20,7 +20,7 @@ The checks never touch your real models. Each one works in a throwaway folder, s
 
 The icon is an Icon Composer document, `Resources/AppIcon.icon`. Icon Composer is Apple's free icon app, included with Xcode 26. The document holds two flat layers drawn as SVG files, a stack of plates and one plate lifting away, over a gradient in Apple's indigo and blue. On macOS 26 the system renders the layers as Liquid Glass, Apple's translucent material, with light and depth.
 
-Open the document in Icon Composer to change it. Then run `scripts/make-icon.sh` to rebuild `Resources/AppIcon.icns`, the still version macOS 14 and 15 use. `scripts/build-app.sh` adds both to the app. The live glass version needs Xcode's asset tool, which you set up once with `xcodebuild -runFirstLaunch`.
+Open the document in Icon Composer to change it. Then run `scripts/make-icon.sh`, which rebuilds both icon files: `Resources/Assets.car`, the live glass icon, and `Resources/AppIcon.icns`, the still version macOS 14 and 15 use. Commit both, because Xcode's asset tool doesn't run on build servers. It needs a one-time setup on your Mac, `xcodebuild -runFirstLaunch`. `scripts/build-app.sh` copies both files into the app.
 
 The app's small icons, such as the trash can, come from SF Symbols, Apple's free icon library. Its licence forbids using those symbols in an app icon, so the icon's shapes are drawn by hand.
 

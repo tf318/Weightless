@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Builds Resources/AppIcon.icns, the classic icon file macOS 14 and 15 use, from the
-# Icon Composer document Resources/AppIcon.icon. Icon Composer's own renderer draws it,
-# so older systems show the same glass look as a still picture.
+# Builds both icon files from the Icon Composer document Resources/AppIcon.icon:
+#  - Resources/Assets.car, the live Liquid Glass icon macOS 26 shows.
+#  - Resources/AppIcon.icns, the still version macOS 14 and 15 show, drawn by Icon Composer.
+# Both are committed, because Xcode's asset tool doesn't run on build servers.
 # Needs Xcode 26 or later. Usage: scripts/make-icon.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,3 +28,9 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$SET" -o Resources/AppIcon.icns
 echo "Built Resources/AppIcon.icns"
+
+xcrun actool Resources/AppIcon.icon --compile "$WORK" \
+  --platform macosx --target-device mac --minimum-deployment-target 14.0 \
+  --app-icon AppIcon --output-partial-info-plist "$WORK/icon.plist" >/dev/null
+cp "$WORK/Assets.car" Resources/Assets.car
+echo "Built Resources/Assets.car"
